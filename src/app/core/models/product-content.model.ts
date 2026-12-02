@@ -119,6 +119,8 @@ export interface HotelContentDetail {
   missing_fields: string[];
   carnet_notes: string | null;
   carnet_notes_suggestion: string | null;
+  arrival_info: string | null;
+  departure_info: string | null;
   rooms: RoomContentSummary[];
 }
 

@@ -25,6 +25,7 @@ import { ContentEditor } from '../content-editor/content-editor';
 import { ContentEnrichAction } from '../content-enrich-action/content-enrich-action';
 import { CatalogContactForm, CatalogContactSaved } from '../catalog-contact-form/catalog-contact-form';
 import { CarnetNotesForm } from '../carnet-notes-form/carnet-notes-form';
+import { HotelStayInfoForm } from '../hotel-stay-info-form/hotel-stay-info-form';
 import { RoomContentSummary } from '../../../core/models/product-content.model';
 
 @Component({
@@ -42,6 +43,7 @@ import { RoomContentSummary } from '../../../core/models/product-content.model';
     ContentEnrichAction,
     CatalogContactForm,
     CarnetNotesForm,
+    HotelStayInfoForm,
   ],
   templateUrl: './hotel-content-page.html',
   styleUrls: ['../content-shared.scss'],
@@ -125,6 +127,10 @@ export class HotelContentPage implements OnInit {
 
   onNotesSaved(notes: string | null): void {
     this.hotel.update((current) => current ? { ...current, carnet_notes: notes } : current);
+  }
+
+  onStayInfoSaved(info: { arrival_info: string | null; departure_info: string | null }): void {
+    this.hotel.update((current) => current ? { ...current, ...info } : current);
   }
 
   visibleRooms(rooms: RoomContentSummary[]): RoomContentSummary[] {

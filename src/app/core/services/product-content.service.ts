@@ -91,6 +91,16 @@ export class ProductContentService {
     );
   }
 
+  saveHotelStayInfo(
+    id: string,
+    body: { arrival_info: string | null; departure_info: string | null },
+  ) {
+    return this.http.put<HotelContentDetail>(
+      `${this.url}/hotels/${id}/stay-info`,
+      body,
+    );
+  }
+
   saveCarnetNotes(
     entity: 'hotels' | 'activities',
     id: string,

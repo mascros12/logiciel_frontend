@@ -60,6 +60,12 @@
       [suggestion]="item.carnet_notes_suggestion"
       (saved)="onNotesSaved($event)"
     />
+    <app-hotel-stay-info-form
+      [entityId]="item.id"
+      [arrival]="item.arrival_info"
+      [departure]="item.departure_info"
+      (saved)="onStayInfoSaved($event)"
+    />
     <app-content-editor
       entityType="hotels"
       [entityId]="item.id"

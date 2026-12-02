@@ -1,0 +1,66 @@
+<p-toast />
+
+<section class="section-card">
+  <h3 class="section-title">Información de llegada y salida</h3>
+  <p class="field-hint">
+    Ambas salen en la columna Activités et transports.
+    La llegada, el día que llegan a este hotel.
+    La salida, el primer día del hotel siguiente.
+    Negrita, subrayado, rojo y morado se pueden combinar.
+  </p>
+
+  <label class="stay-label" for="arrival-info">Información de llegada</label>
+  <div class="format-bar">
+    <button type="button" (click)="format(arrivalField, 'bold', 'arrival')">Negrita</button>
+    <button type="button" (click)="format(arrivalField, 'underline', 'arrival')">Subrayar</button>
+    <button type="button" class="mark-red" (click)="format(arrivalField, 'red', 'arrival')">Rojo</button>
+    <button type="button" class="mark-purple" (click)="format(arrivalField, 'purple', 'arrival')">Morado</button>
+  </div>
+  <textarea
+    #arrivalField
+    id="arrival-info"
+    pInputTextarea
+    rows="3"
+    class="w-full"
+    [ngModel]="arrivalDraft()"
+    (ngModelChange)="arrivalDraft.set($event)"
+  ></textarea>
+  @if (arrivalDraft().trim()) {
+    <div class="notes-preview">
+      <app-rich-text [value]="arrivalDraft()" />
+    </div>
+  }
+
+  <label class="stay-label" for="departure-info">Información de salida</label>
+  <div class="format-bar">
+    <button type="button" (click)="format(departureField, 'bold', 'departure')">Negrita</button>
+    <button type="button" (click)="format(departureField, 'underline', 'departure')">Subrayar</button>
+    <button type="button" class="mark-red" (click)="format(departureField, 'red', 'departure')">Rojo</button>
+    <button type="button" class="mark-purple" (click)="format(departureField, 'purple', 'departure')">Morado</button>
+  </div>
+  <textarea
+    #departureField
+    id="departure-info"
+    pInputTextarea
+    rows="3"
+    class="w-full"
+    [ngModel]="departureDraft()"
+    (ngModelChange)="departureDraft.set($event)"
+  ></textarea>
+  @if (departureDraft().trim()) {
+    <div class="notes-preview">
+      <app-rich-text [value]="departureDraft()" />
+    </div>
+  }
+
+  <div class="actions">
+    <p-button
+      type="button"
+      label="Guardar llegada y salida"
+      icon="pi pi-check"
+      [loading]="saving()"
+      [disabled]="saving() || !changed()"
+      (onClick)="save()"
+    />
+  </div>
+</section>
