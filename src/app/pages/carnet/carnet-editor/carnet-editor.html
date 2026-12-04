@@ -476,7 +476,7 @@
                   Incluir en el Carnet del viajero
                 </label>
                 @if (pending(block)) {
-                  <p class="carnet-editor__hint">Falta la imagen. Cárguela en la recomendación o, si no tiene, en la zona. Se puede publicar igual; la ficha saldrá sin foto.</p>
+                  <p class="carnet-editor__hint">Pendiente: falta la imagen de esta recomendación. No se puede publicar hasta cargarla en el catálogo.</p>
                 }
                 <label>Zona <input pInputText [value]="text(block, 'zone_name')" (input)="onText(block.id, 'zone_name', inputValue($event))" /></label>
                 <label>Nombre <input pInputText [value]="text(block, 'name')" (input)="onText(block.id, 'name', inputValue($event))" /></label>
@@ -564,12 +564,62 @@
                               <td><input pInputText [value]="row.region" (input)="onOrganisation(block.id, $index, 'region', inputValue($event))" /></td>
                               <td><textarea pInputTextarea rows="3" [value]="row.stay" (input)="onOrganisation(block.id, $index, 'stay', inputValue($event))"></textarea></td>
                               <td><textarea pInputTextarea rows="3" [value]="row.included" (input)="onOrganisation(block.id, $index, 'included', inputValue($event))"></textarea></td>
-                              <td><button type="button" (click)="removeOrganisationRow(block.id, $index)">Quitar</button></td>
+                              <td>
+                                <button type="button" (click)="removeOrganisationRow(block.id, $index)">Quitar</button>
+                                @if (rentalOffer(block, $index)) {
+                                  <button type="button" (click)="toggleRentalTrajet(block.id, $index)">Trayecto</button>
+                                }
+                              </td>
                             </tr>
                           }
                         </tbody>
                       </table>
                     </div>
+                    @if (rentalTrajet(); as open) {
+                      @if (open.blockId === block.id) {
+                        @if (rentalOffer(block, open.index); as offer) {
+                          <div class="carnet-editor__rental-trajet">
+                            <p class="carnet-editor__hint">Origen: {{ offer.hotelName }}. Elija la sucursal del proveedor. Si el trayecto ya existe, se usan sus instrucciones.</p>
+                            @if (!offer.providerMatched) {
+                              <p class="carnet-editor__hint">No hay un proveedor con la marca del vehículo. Se muestran todas las sucursales.</p>
+                            }
+                            <label>Sucursal
+                              <select [value]="rentalBranchId() ?? ''" (change)="pickRentalBranch(block, open.index, inputValue($event))">
+                                <option value="">Elegir sucursal</option>
+                                @for (branch of offer.branches; track branch.id) {
+                                  <option [value]="branch.id">{{ branch.label }}</option>
+                                }
+                              </select>
+                            </label>
+                            @if (rentalLookup()) {
+                              <p class="carnet-editor__hint">Buscando el trayecto…</p>
+                            } @else if (rentalMatch(); as found) {
+                              @if (found.instructions.trim()) {
+                                <p class="carnet-editor__hint">Instrucciones del catálogo</p>
+                                <p class="carnet-editor__rental-text">{{ found.instructions }}</p>
+                              } @else {
+                                <label>Instrucciones
+                                  <textarea pInputTextarea rows="4" [value]="rentalInstructions()" (input)="rentalInstructions.set(inputValue($event))"></textarea>
+                                </label>
+                              }
+                              <p>
+                                <button type="button" [disabled]="rentalSaving()" (click)="addMatchedRentalTrajet(block, open.index)">Añadir a la tabla</button>
+                              </p>
+                            } @else if (rentalBranchId()) {
+                              <label>Distancia (km)
+                                <input pInputText [value]="rentalDistance()" (input)="rentalDistance.set(inputValue($event))" />
+                              </label>
+                              <label>Instrucciones de llegada
+                                <textarea pInputTextarea rows="4" [value]="rentalInstructions()" (input)="rentalInstructions.set(inputValue($event))"></textarea>
+                              </label>
+                              <p>
+                                <button type="button" [disabled]="rentalSaving()" (click)="saveNewRentalTrajet(block, open.index)">Guardar trayecto y añadir</button>
+                              </p>
+                            }
+                          </div>
+                        }
+                      }
+                    }
                     <p>
                       <button type="button" (click)="addOrganisationRow(block.id)">Añadir fila</button>
                     </p>
@@ -634,17 +684,6 @@
           </ul>
         </details>
       }
-      @if (imageWarnings().length) {
-        <details class="carnet-editor__notices">
-          <summary>Avisos ({{ imageWarnings().length }})</summary>
-          <ul>
-            @for (warning of imageWarnings(); track warning) {
-              <li>{{ warning }}</li>
-            }
-          </ul>
-        </details>
-      }
-
       <!--section class="carnet-editor__warnings">
         <h2>Diagnóstico para Operaciones</h2>
         <p>Estas advertencias no forman parte del Carnet que verá el viajero.</p>

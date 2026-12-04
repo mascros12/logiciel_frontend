@@ -26,6 +26,24 @@ export class TravelRouteService {
     return this.http.get<TravelRouteList>(this.url, { params });
   }
 
+  lookup(
+    originKind: string,
+    originId: string,
+    destinationKind: string,
+    destinationId: string,
+  ) {
+    const params = new HttpParams()
+      .set('page', 1)
+      .set('page_size', 20)
+      .set('active', true)
+      .set('mode', 'place_to_place')
+      .set('origin_kind', originKind)
+      .set('origin_id', originId)
+      .set('destination_kind', destinationKind)
+      .set('destination_id', destinationId);
+    return this.http.get<TravelRouteList>(this.url, { params });
+  }
+
   create(body: TravelRouteWrite) {
     return this.http.post<TravelRoute>(this.url, body);
   }

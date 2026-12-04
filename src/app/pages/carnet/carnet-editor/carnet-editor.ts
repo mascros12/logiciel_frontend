@@ -22,6 +22,8 @@ import {
 import { apiUrl } from '../../../core/config/api.config';
 import { CarnetPdfStyle, CarnetService } from '../../../core/services/carnet.service';
 import { TravelRouteService } from '../../../core/services/travel-route.service';
+import { ProvidersService } from '../../../core/services/providers.service';
+import { Provider } from '../../../core/models/providers.model';
 import {
   PlaceKind,
   RouteOptionPlace,
@@ -45,14 +47,17 @@ import {
   blockWasEdited,
   coordsOf,
   dateOf,
+  documentWarnings,
   entriesOf,
   flightsOf,
   intOf,
   isEditedField,
+  isRentalTransport,
   keepLocalAfterConflict,
   keepLocalAfterNetworkError,
   listOf,
   loadEditor,
+  organisationDays,
   markRemoved,
   publicationLabel,
   RESTAURANTS_SECTION_ID,
@@ -84,7 +89,6 @@ import {
   sourceStatusLabel,
   textOf,
   toDraftWrite,
-  documentWarnings,
   validateDocument,
   visibleBlocks,
   warningText,
@@ -95,6 +99,21 @@ import { QuestionnaireForm } from '../questionnaire-form/questionnaire-form';
 import { FullPageImage } from '../full-page-image/full-page-image';
 import { CarnetSyncPanel } from '../carnet-sync/carnet-sync';
 import { CarnetStructurePanel } from '../carnet-structure/carnet-structure';
+
+interface RentalBranchChoice {
+  id: string;
+  name: string;
+  zoneId: string | null;
+  label: string;
+}
+
+interface RentalTrajetOffer {
+  hotelId: string;
+  hotelName: string;
+  hotelZoneId: string | null;
+  branches: RentalBranchChoice[];
+  providerMatched: boolean;
+}
 
 @Component({
   selector: 'app-carnet-editor',
@@ -127,6 +146,7 @@ export class CarnetEditor implements OnInit {
   private readonly router = inject(Router);
   private readonly carnets = inject(CarnetService);
   private readonly travelRoutes = inject(TravelRouteService);
+  private readonly providersApi = inject(ProvidersService);
   private readonly recommendationsApi = inject(RegionalRecommendationService);
   private readonly messages = inject(MessageService);
   private readonly confirmation = inject(ConfirmationService);
@@ -167,6 +187,15 @@ export class CarnetEditor implements OnInit {
     this.document() ? blockIssueIds(this.document()!) : new Set<string>(),
   );
   readonly catalogRoutes = signal<TravelRoute[]>([]);
+  readonly providers = signal<Provider[]>([]);
+  readonly rentalTrajet = signal<{ blockId: string; index: number } | null>(null);
+  readonly rentalBranchId = signal<string | null>(null);
+  readonly rentalMatch = signal<TravelRoute | null | undefined>(undefined);
+  readonly rentalInstructions = signal('');
+  readonly rentalDistance = signal('');
+  readonly rentalLookup = signal(false);
+  readonly rentalSaving = signal(false);
+  private rentalLookupToken = 0;
   readonly catalogRecommendations = signal<RegionalRecommendation[]>([]);
   readonly updatedAt = signal('');
   readonly fileAaId = signal('');
@@ -241,6 +270,10 @@ export class CarnetEditor implements OnInit {
     this.recommendationsApi.listAll({ active: true }).subscribe({
       next: (res) => this.catalogRecommendations.set(res.items),
       error: () => this.catalogRecommendations.set([]),
+    });
+    this.providersApi.getAll().subscribe({
+      next: (res) => this.providers.set(res.items),
+      error: () => this.providers.set([]),
     });
   }
 
@@ -811,6 +844,152 @@ export class CarnetEditor implements OnInit {
     ]));
   }
 
+  rentalOffer(block: CarnetBlock, index: number): RentalTrajetOffer | null {
+    const current = this.document();
+    const row = this.organisationRows(block)[index];
+    if (!current || !row) return null;
+    const day = this.dayForOrganisation(current, row.date_label);
+    if (!day) return null;
+    const hotel = this.hotelOnDay(current, day);
+    const rentals = this.rentalsOnDay(current, day);
+    if (!hotel?.product_id || !rentals.length) return null;
+    const brands = rentals.map((item) => this.brandOf(item)).filter((item) => item.length > 0);
+    const matched = this.branchChoices(brands);
+    const branches = matched.length ? matched : this.branchChoices(null);
+    if (!branches.length) return null;
+    const hotelOption = this.routeOptions()?.hotels.find((item) => item.id === hotel.product_id);
+    return {
+      hotelId: hotel.product_id,
+      hotelName: this.placeName(hotel),
+      hotelZoneId: hotelOption?.zone_id ?? null,
+      branches,
+      providerMatched: matched.length > 0,
+    };
+  }
+
+  toggleRentalTrajet(blockId: string, index: number): void {
+    const open = this.rentalTrajet();
+    this.rentalLookupToken += 1;
+    this.rentalLookup.set(false);
+    this.rentalBranchId.set(null);
+    this.rentalMatch.set(undefined);
+    this.rentalInstructions.set('');
+    this.rentalDistance.set('');
+    if (open?.blockId === blockId && open.index === index) {
+      this.rentalTrajet.set(null);
+      return;
+    }
+    this.rentalTrajet.set({ blockId, index });
+  }
+
+  pickRentalBranch(block: CarnetBlock, index: number, branchId: string): void {
+    const id = branchId.trim();
+    this.rentalBranchId.set(id || null);
+    this.rentalMatch.set(undefined);
+    this.rentalInstructions.set('');
+    this.rentalDistance.set('');
+    const offer = this.rentalOffer(block, index);
+    if (!id || !offer) return;
+    const token = ++this.rentalLookupToken;
+    this.rentalLookup.set(true);
+    this.travelRoutes.lookup('hotel', offer.hotelId, 'provider_branch', id).subscribe({
+      next: (res) => {
+        if (token !== this.rentalLookupToken) return;
+        const found = res.items.find((item) =>
+          item.origin_kind === 'hotel'
+          && item.origin_id === offer.hotelId
+          && item.destination_kind === 'provider_branch'
+          && item.destination_id === id,
+        ) ?? null;
+        this.rentalLookup.set(false);
+        this.rentalMatch.set(found);
+        if (found) this.replaceCatalog(found);
+      },
+      error: () => {
+        if (token !== this.rentalLookupToken) return;
+        this.rentalLookup.set(false);
+        this.messages.add({
+          severity: 'warn',
+          summary: 'No se pudo consultar si ese trayecto ya existe.',
+        });
+      },
+    });
+  }
+
+  addMatchedRentalTrajet(block: CarnetBlock, index: number): void {
+    const ready = this.rentalSelection(block, index);
+    const match = this.rentalMatch();
+    if (!ready || !match) return;
+    const written = this.rentalInstructions().trim();
+    const instructions = match.instructions.trim() || written;
+    if (!instructions) {
+      this.messages.add({ severity: 'warn', summary: 'Ese trayecto no tiene instrucciones.' });
+      return;
+    }
+    if (match.instructions.trim()) {
+      this.placeRentalTrajet(block.id, index, ready.offer, ready.branch, match);
+      return;
+    }
+    this.rentalSaving.set(true);
+    this.travelRoutes.update(match.id, { instructions }).subscribe({
+      next: (updated) => {
+        this.rentalSaving.set(false);
+        this.replaceCatalog(updated);
+        this.placeRentalTrajet(block.id, index, ready.offer, ready.branch, updated);
+      },
+      error: (err) => {
+        this.rentalSaving.set(false);
+        this.routeError(err, 'No se pudieron guardar las instrucciones.');
+      },
+    });
+  }
+
+  saveNewRentalTrajet(block: CarnetBlock, index: number): void {
+    const ready = this.rentalSelection(block, index);
+    if (!ready) return;
+    const instructions = this.rentalInstructions().trim();
+    const raw = this.rentalDistance().trim().replace(',', '.');
+    const distance = Number(raw);
+    if (!instructions || !raw || !Number.isFinite(distance) || distance < 0) {
+      this.messages.add({
+        severity: 'warn',
+        summary: 'Escriba las instrucciones y la distancia.',
+      });
+      return;
+    }
+    if (!ready.offer.hotelZoneId || !ready.branch.zoneId) {
+      this.messages.add({
+        severity: 'warn',
+        summary: 'El hotel o la sucursal no tiene zona.',
+      });
+      return;
+    }
+    this.rentalSaving.set(true);
+    this.travelRoutes.create({
+      mode: 'place_to_place',
+      active: true,
+      distance_km: distance,
+      duration_minutes: null,
+      instructions,
+      origin_zone_id: ready.offer.hotelZoneId,
+      destination_zone_id: ready.branch.zoneId,
+      origin_kind: 'hotel',
+      origin_id: ready.offer.hotelId,
+      destination_kind: 'provider_branch',
+      destination_id: ready.branch.id,
+    }).subscribe({
+      next: (created) => {
+        this.rentalSaving.set(false);
+        this.replaceCatalog(created);
+        this.placeRentalTrajet(block.id, index, ready.offer, ready.branch, created);
+      },
+      error: (err) => {
+        this.rentalSaving.set(false);
+        this.routeError(err, 'No se pudo guardar el trayecto.');
+      },
+    });
+  }
+
   removeOrganisationRow(blockId: string, index: number): void {
     const current = this.document();
     const block = current?.blocks.find((item) => item.id === blockId);
@@ -820,6 +999,256 @@ export class CarnetEditor implements OnInit {
       blockId,
       this.organisationRows(block).filter((_, rowIndex) => rowIndex !== index),
     ));
+  }
+
+  private rentalSelection(block: CarnetBlock, index: number): {
+    offer: RentalTrajetOffer;
+    branch: RentalBranchChoice;
+  } | null {
+    const offer = this.rentalOffer(block, index);
+    const branch = offer?.branches.find((item) => item.id === this.rentalBranchId());
+    return offer && branch ? { offer, branch } : null;
+  }
+
+  private placeRentalTrajet(
+    blockId: string,
+    index: number,
+    offer: RentalTrajetOffer,
+    branch: RentalBranchChoice,
+    route: TravelRoute,
+  ): void {
+    const current = this.state();
+    const summary = current?.document.blocks.find((item) => item.id === blockId);
+    if (!current || !summary) return;
+    const rows = this.organisationRows(summary);
+    const row = rows[index];
+    if (!row) return;
+    const chunk = this.trajetChunk(offer.hotelName, branch.name, route.instructions);
+    const already = chunk.split('\n').every((line) => row.included.includes(line));
+    if (!already) {
+      rows[index] = {
+        ...row,
+        included: [row.included.trim(), chunk].filter((part) => part.length > 0).join('\n'),
+      };
+    }
+    const placed = this.ensureRouteBlock(
+      setOrganisation(current.document, blockId, rows),
+      offer,
+      branch,
+      route,
+    );
+    this.state.set(withDocument(current, placed.document));
+    if (placed.blockId) {
+      const saved = new Set(this.savedCatalogRoutes());
+      saved.add(placed.blockId);
+      this.savedCatalogRoutes.set(saved);
+    }
+    const groups = new Set(this.openRouteGroups());
+    groups.add('routes');
+    this.openRouteGroups.set(groups);
+    this.rentalTrajet.set(null);
+    this.messages.add({
+      severity: already && !placed.added ? 'info' : 'success',
+      summary: already && !placed.added
+        ? 'Ese trayecto ya está en esta fila.'
+        : 'El trayecto quedó en la tabla y en Les trajets.',
+    });
+  }
+
+  private ensureRouteBlock(
+    document: NonNullable<EditorState['document']>,
+    offer: RentalTrajetOffer,
+    branch: RentalBranchChoice,
+    route: TravelRoute,
+  ): { document: NonNullable<EditorState['document']>; blockId: string | null; added: boolean } {
+    const existing = document.blocks.find((item) =>
+      item.type === 'itinerary_route'
+      && !item.removed
+      && item.content['origin_kind'] === 'hotel'
+      && item.content['origin_id'] === offer.hotelId
+      && item.content['destination_kind'] === 'provider_branch'
+      && item.content['destination_id'] === branch.id
+      && item.content['included'] !== false,
+    );
+    if (existing) return { document, blockId: existing.id, added: false };
+    const parent = document.blocks.find(
+      (item) => !item.removed && item.section_kind === 'route_collection',
+    );
+    const zoneName = (id: string | null | undefined) =>
+      this.routeOptions()?.zones.find((zone) => zone.id === id)?.name ?? '';
+    const text = (value: string | null) => ({
+      value,
+      origin: 'edited' as const,
+      generated_value: null,
+    });
+    const distance = route.distance_km == null ? null : String(route.distance_km);
+    const id = `new-${crypto.randomUUID()}`;
+    const block: CarnetBlock = {
+      id,
+      type: 'itinerary_route',
+      position: document.blocks.length,
+      visible: true,
+      removed: false,
+      manual: true,
+      source_detail_id: null,
+      product_kind: null,
+      product_id: null,
+      parent_id: parent?.id ?? null,
+      content: {
+        catalog_route_id: route.id,
+        mode: 'place_to_place',
+        tone: 'excursion',
+        pair: 'lodging',
+        origin_kind: 'hotel',
+        origin_id: offer.hotelId,
+        destination_kind: 'provider_branch',
+        destination_id: branch.id,
+        included: true,
+        origin_zone: text(zoneName(offer.hotelZoneId)),
+        destination_zone: text(zoneName(branch.zoneId)),
+        origin_place: text(offer.hotelName),
+        destination_place: text(branch.name),
+        origin_lodging: text(offer.hotelName),
+        destination_lodging: text(branch.name),
+        distance_km: text(distance),
+        duration_minutes: { value: 0, origin: 'edited', generated_value: 0 },
+        instructions: text(route.instructions),
+      },
+    };
+    return {
+      document: { ...document, blocks: [...document.blocks, block] },
+      blockId: id,
+      added: true,
+    };
+  }
+
+  private trajetChunk(hotel: string, branch: string, instructions: string): string {
+    return [`${hotel} - ${branch}`.trim(), instructions.trim()]
+      .filter((part) => part.length > 0)
+      .join('\n');
+  }
+
+  private dayForOrganisation(
+    document: NonNullable<EditorState['document']>,
+    label: string,
+  ): CarnetBlock | null {
+    const iso = this.parseOrganisationDate(label);
+    if (!iso) return null;
+    return organisationDays(document).find((day) => textOf(day.content, 'on_date') === iso) ?? null;
+  }
+
+  private parseOrganisationDate(label: string): string | null {
+    const text = label.trim();
+    const numeric = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text);
+    if (numeric) {
+      return `${numeric[3]}-${numeric[2].padStart(2, '0')}-${numeric[1].padStart(2, '0')}`;
+    }
+    const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
+    if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+    const french = /^(\d{1,2})\s+(\S+)\s+(\d{4})$/.exec(this.foldName(text));
+    if (!french) return null;
+    const months = [
+      'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin',
+      'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre',
+    ];
+    const month = months.indexOf(french[2]) + 1;
+    if (!month) return null;
+    return `${french[3]}-${String(month).padStart(2, '0')}-${french[1].padStart(2, '0')}`;
+  }
+
+  private hotelOnDay(
+    document: NonNullable<EditorState['document']>,
+    day: CarnetBlock,
+  ): CarnetBlock | null {
+    const onDate = textOf(day.content, 'on_date');
+    if (!onDate) return null;
+    const stays = entriesOf(day)
+      .map((entry) => document.blocks.find((item) => item.id === entry.block_id))
+      .filter((item): item is CarnetBlock =>
+        !!item && item.type === 'hotel' && !item.removed && item.visible,
+      );
+    const sleeping = stays.find((hotel) => {
+      const checkOut = textOf(hotel.content, 'check_out');
+      return !checkOut || onDate < checkOut;
+    });
+    if (sleeping) return sleeping;
+    const leaving = stays.find((hotel) => textOf(hotel.content, 'check_out') === onDate);
+    if (leaving) return leaving;
+    return document.blocks.find((item) =>
+      item.type === 'hotel'
+      && !item.removed
+      && item.visible
+      && textOf(item.content, 'check_out') === onDate,
+    ) ?? null;
+  }
+
+  private rentalsOnDay(
+    document: NonNullable<EditorState['document']>,
+    day: CarnetBlock,
+  ): CarnetBlock[] {
+    const onDate = textOf(day.content, 'on_date');
+    if (!onDate) return [];
+    const linked = new Set(entriesOf(day).map((entry) => entry.block_id));
+    return document.blocks.filter((block) => {
+      if (!isRentalTransport(block) || block.removed || !block.visible) return false;
+      const dates = this.dateList(block);
+      return dates.includes(onDate) || (dates.length === 0 && linked.has(block.id));
+    });
+  }
+
+  private branchChoices(brands: string[] | null): RentalBranchChoice[] {
+    const wanted = brands?.map((item) => this.foldName(item)).filter((item) => item.length > 0) ?? null;
+    const rows = this.providers().filter((provider) => {
+      if (!wanted?.length) return true;
+      const name = this.foldName(provider.name);
+      return name.length > 0 && wanted.some((brand) =>
+        name === brand || name.startsWith(brand) || brand.startsWith(name),
+      );
+    });
+    const prefix = !wanted?.length || rows.length > 1;
+    return rows.flatMap((provider) =>
+      (provider.branches ?? []).map((branch) => ({
+        id: branch.id,
+        name: branch.name,
+        zoneId: branch.zone_id,
+        label: prefix ? `${provider.name} — ${branch.name}` : branch.name,
+      })),
+    );
+  }
+
+  private brandOf(block: CarnetBlock): string {
+    return textOf(block.content, 'provider_label').split('/')[0].trim();
+  }
+
+  private placeName(block: CarnetBlock): string {
+    return textOf(block.content, 'public_name').trim()
+      || textOf(block.content, 'title').trim()
+      || textOf(block.content, 'name').trim();
+  }
+
+  private dateList(block: CarnetBlock): string[] {
+    const raw = block.content['dates'];
+    const value = Array.isArray(raw)
+      ? raw
+      : raw && typeof raw === 'object' && Array.isArray((raw as { value?: unknown }).value)
+        ? (raw as { value: unknown[] }).value
+        : [];
+    return value.filter((item): item is string => typeof item === 'string' && item.length > 0);
+  }
+
+  private replaceCatalog(route: TravelRoute): void {
+    this.catalogRoutes.update((items) => [
+      ...items.filter((item) => item.id !== route.id),
+      route,
+    ]);
+  }
+
+  private routeError(err: { error?: { detail?: unknown } }, fallback: string): void {
+    const detail = err?.error?.detail;
+    this.messages.add({
+      severity: 'error',
+      summary: typeof detail === 'string' ? detail : fallback,
+    });
   }
 
   formatBody(area: HTMLTextAreaElement, blockId: string, kind: 'bold' | 'bullet' | 'title'): void {

@@ -171,6 +171,7 @@ export interface ActivityContentDetail {
   missing_fields: string[];
   carnet_notes: string | null;
   carnet_notes_suggestion: string | null;
+  skip_routes: boolean;
 }
 
 export interface VehicleContentDetail {

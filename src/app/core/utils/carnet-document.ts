@@ -1189,6 +1189,9 @@ export function blockIssues(block: CarnetBlock): string[] {
   if (rentalNeedsReservation(block)) {
     errors.push(`${label}: falta el número de reserva del alquiler.`);
   }
+  if (recommendationNeedsImage(block)) {
+    errors.push(`${label}: falta la imagen de la recomendación.`);
+  }
   if (block.type === 'regional_recommendation') {
     const latitude = textOf(block.content, 'latitude');
     const longitude = textOf(block.content, 'longitude');
@@ -1588,7 +1591,9 @@ export function organisationRows(document: CarnetDocument): OrganisationRow[] | 
       lodging,
       included,
     };
-  });
+  }).map((row, index, rows) =>
+    index === rows.length - 1 ? { ...row, region: 'Alajuela - Aeroport' } : row,
+  );
 }
 
 function includedLabel(block: CarnetBlock, name: string, dayCount: number): string {

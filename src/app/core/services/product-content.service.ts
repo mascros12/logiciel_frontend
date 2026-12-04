@@ -101,6 +101,13 @@ export class ProductContentService {
     );
   }
 
+  saveActivitySkipRoutes(id: string, skipRoutes: boolean) {
+    return this.http.put<ActivityContentDetail>(
+      `${this.url}/activities/${id}/skip-routes`,
+      { skip_routes: skipRoutes },
+    );
+  }
+
   saveCarnetNotes(
     entity: 'hotels' | 'activities',
     id: string,

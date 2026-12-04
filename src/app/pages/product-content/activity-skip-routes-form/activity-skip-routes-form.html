@@ -1,0 +1,11 @@
+<p-toast />
+<label class="skip-routes">
+  <input
+    type="checkbox"
+    [checked]="checked()"
+    [disabled]="saving()"
+    (change)="toggle($event)"
+  />
+  Sin rutas
+</label>
+<p class="empty-note">Si está marcado, el carnet no genera trayectos entre el hotel y esta actividad.</p>

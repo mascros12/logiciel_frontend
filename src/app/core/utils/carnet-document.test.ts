@@ -558,6 +558,7 @@ describe('organisation du voyage', () => {
     assert.equal(formatDateFr('2026-03-20'), '20 mars 2026');
     assert.equal(rows[0].region, 'Tortuguero');
     assert.equal(rows[1].region, '');
+    assert.equal(rows.at(-1)?.region, 'Alajuela - Aeroport');
     assert.deepEqual(rows[0].lodging, ['Hôtel Arco']);
     assert.deepEqual(rows[1].lodging, ['Hôtel Arco']);
     assert.deepEqual(rows[2].lodging, ['Hôtel Arco']);
