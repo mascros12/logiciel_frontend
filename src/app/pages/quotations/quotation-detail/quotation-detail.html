@@ -1610,9 +1610,11 @@
                                 [pTooltip]="
                                   d.row_status === 'red'
                                     ? 'Eliminar definitivamente'
-                                    : d.category === 'room' && fichaHasMultipleRoomTypes(d)
-                                      ? 'Elegir habitación para eliminar'
-                                      : 'Marcar como eliminada (roja)'
+                                    : fichaNeedsStayPick(d)
+                                      ? 'Elegir entrada para eliminar'
+                                      : d.category === 'room' && fichaHasMultipleRoomTypes(d)
+                                        ? 'Elegir habitación para eliminar'
+                                        : 'Marcar como eliminada (roja)'
                                 "
                                 (onClick)="confirmDeleteFichaDetailRow(d)"
                               />
@@ -3048,6 +3050,53 @@
   </ng-template>
 </p-dialog>
 
+<!-- Eliminar una entrada cuando el hotel tiene varias estadías -->
+<p-dialog
+  header="¿Qué entrada eliminar?"
+  [visible]="showFichaDeleteStayDialog()"
+  (visibleChange)="showFichaDeleteStayDialog.set($event)"
+  [modal]="true"
+  [closable]="!fichaDeleteStayBusy()"
+  [style]="{ width: 'min(520px, 96vw)' }"
+  (onHide)="closeFichaDeleteStayDialog()"
+>
+  @if (fichaDeleteStayRow(); as row) {
+    <p class="ficha-add-dialog-hint">
+      Este hotel tiene varias entradas y salidas. Elija cuál desea eliminar.
+      La otra estadía se mantiene.
+    </p>
+    <label class="ficha-add-select-label" for="ficha-delete-stay-sel">Entrada</label>
+    <p-select
+      inputId="ficha-delete-stay-sel"
+      [options]="fichaStayActionOptions(row)"
+      [ngModel]="fichaDeleteStayPickKey()"
+      (ngModelChange)="fichaDeleteStayPickKey.set($event)"
+      dataKey="key"
+      optionLabel="label"
+      optionValue="key"
+      placeholder="Seleccione una entrada…"
+      styleClass="w-full"
+      appendTo="body"
+    />
+  }
+  <ng-template pTemplate="footer">
+    <p-button
+      label="Cancelar"
+      [text]="true"
+      [disabled]="fichaDeleteStayBusy()"
+      (onClick)="closeFichaDeleteStayDialog()"
+    />
+    <p-button
+      label="Eliminar entrada"
+      icon="pi pi-trash"
+      severity="danger"
+      [loading]="fichaDeleteStayBusy()"
+      [disabled]="!fichaDeleteStayPickKey()"
+      (onClick)="confirmDeleteFichaStaySegment()"
+    />
+  </ng-template>
+</p-dialog>
+
 <!-- Eliminar una habitación de una fila combinada -->
 <p-dialog
   header="Eliminar habitación de la combinación"
@@ -3148,7 +3197,7 @@
 <!-- Añadir línea en Ficha AA (nueva / reemplazo) -->
 <p-dialog
   styleClass="ficha-add-detail-dialog"
-  [header]="fichaAddDetailStep() === 'kind' ? 'Añadir línea a la ficha' : (fichaAddDetailStep() === 'pick-room' ? '¿Qué habitación reemplazar?' : 'Elegir servicio del itinerario')"
+  [header]="fichaAddDetailDialogHeader()"
   [visible]="showFichaAddDetailDialog()"
   (visibleChange)="showFichaAddDetailDialog.set($event)"
   [modal]="true"
@@ -3164,6 +3213,7 @@
       <li><strong>Nueva línea</strong>: copia observaciones, precios proveedor y estado de la fila actual al nuevo servicio que elija. La fila actual no cambia.</li>
       <li>
         <strong>Reemplazo</strong>: igual que nueva, pero la fila actual se marca en <span class="ficha-add-red-label">rojo</span> (sustituida).
+        Si el hotel tiene varias entradas, se elige cuál reemplazar y la otra se mantiene.
       </li>
     </ul>
     <div class="ficha-add-kind-buttons">
@@ -3198,6 +3248,26 @@
       styleClass="w-full"
       appendTo="body"
     />
+  } @else if (fichaAddDetailStep() === 'pick-stay') {
+    @if (fichaAddAnchorRow(); as stayAnchor) {
+      <p class="ficha-add-pick-hint">
+        Este hotel tiene varias entradas y salidas. Elija cuál desea reemplazar.
+        La otra estadía se mantiene en la fila.
+      </p>
+      <label class="ficha-add-select-label" for="ficha-add-replace-stay-sel">Entrada a reemplazar</label>
+      <p-select
+        inputId="ficha-add-replace-stay-sel"
+        [options]="fichaStayActionOptions(stayAnchor)"
+        [ngModel]="fichaAddStayPickKey()"
+        (ngModelChange)="onFichaReplaceStayPick($event)"
+        dataKey="key"
+        optionLabel="label"
+        optionValue="key"
+        placeholder="Seleccione una entrada…"
+        styleClass="w-full"
+        appendTo="body"
+      />
+    }
   } @else {
     @if (loadingFichaAddSource()) {
       <p class="ficha-add-loading">Cargando servicios del itinerario…</p>
@@ -3279,7 +3349,7 @@
     }
   }
   <ng-template pTemplate="footer">
-    @if (fichaAddDetailStep() === 'pick' || fichaAddDetailStep() === 'pick-room') {
+    @if (fichaAddDetailStep() === 'pick' || fichaAddDetailStep() === 'pick-room' || fichaAddDetailStep() === 'pick-stay') {
       <p-button label="Atrás" [text]="true" icon="pi pi-arrow-left" (onClick)="backFichaAddDetailStep()" />
     }
     <p-button label="Cancelar" [text]="true" (onClick)="closeFichaAddDetailDialog()" />
@@ -3290,6 +3360,15 @@
         iconPos="right"
         [disabled]="fichaAddReplaceRoomSlotIndex() === null"
         (onClick)="continueFichaAddAfterRoomPick()"
+      />
+    }
+    @if (fichaAddDetailStep() === 'pick-stay') {
+      <p-button
+        label="Continuar"
+        icon="pi pi-arrow-right"
+        iconPos="right"
+        [disabled]="fichaAddReplaceStaySegmentIndex() === null"
+        (onClick)="continueFichaAddAfterStayPick()"
       />
     }
     @if (fichaAddDetailStep() === 'pick') {

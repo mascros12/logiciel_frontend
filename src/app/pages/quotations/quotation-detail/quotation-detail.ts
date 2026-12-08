@@ -533,7 +533,7 @@ export class QuotationDetail implements OnInit {
   hotelStayEditSegmentIndex = signal(0);
   hotelStayEditEntradaDate = signal<Date | null>(null);
   hotelStayEditSalidaDate = signal<Date | null>(null);
-  fichaAddDetailStep = signal<'kind' | 'pick-room' | 'pick'>('kind');
+  fichaAddDetailStep = signal<'kind' | 'pick-room' | 'pick-stay' | 'pick'>('kind');
   /** Fila desde la que se abrió el diálogo (solo UI / categoría). */
   fichaAddAnchorRow = signal<FileAADetailRow | null>(null);
   /** Id de esa fila al abrir — no depender del objeto ni del nombre al enviar. */
@@ -542,6 +542,14 @@ export class QuotationDetail implements OnInit {
   /** Habitación concreta a reemplazar en filas con varias tipologías. */
   fichaAddReplaceRoomId = signal<string | null>(null);
   fichaAddReplaceRoomSlotIndex = signal<number | null>(null);
+  /** Entrada concreta cuando el hotel tiene varias estadías. `null` = todas las habitaciones. */
+  fichaAddStayPickKey = signal<string | null>(null);
+  fichaAddReplaceStaySegmentIndex = signal<number | null>(null);
+  fichaAddReplaceStaySlotIndex = signal<number | null>(null);
+  showFichaDeleteStayDialog = signal(false);
+  fichaDeleteStayRow = signal<FileAADetailRow | null>(null);
+  fichaDeleteStayPickKey = signal<string | null>(null);
+  fichaDeleteStayBusy = signal(false);
   fichaAddSourcePickItems = signal<FichaAddSourcePickItem[]>([]);
   fichaAddSelectedPickKey = signal<string | null>(null);
   loadingFichaAddSource = signal(false);
@@ -6208,6 +6216,9 @@ export class QuotationDetail implements OnInit {
     this.fichaAddKind.set(null);
     this.fichaAddReplaceRoomId.set(null);
     this.fichaAddReplaceRoomSlotIndex.set(null);
+    this.fichaAddStayPickKey.set(null);
+    this.fichaAddReplaceStaySegmentIndex.set(null);
+    this.fichaAddReplaceStaySlotIndex.set(null);
     this.fichaAddSelectedPickKey.set(null);
     this.fichaAddSourcePickItems.set([]);
     this.showFichaAddDetailDialog.set(true);
@@ -6222,6 +6233,9 @@ export class QuotationDetail implements OnInit {
     this.fichaAddKind.set(null);
     this.fichaAddReplaceRoomId.set(null);
     this.fichaAddReplaceRoomSlotIndex.set(null);
+    this.fichaAddStayPickKey.set(null);
+    this.fichaAddReplaceStaySegmentIndex.set(null);
+    this.fichaAddReplaceStaySlotIndex.set(null);
     this.fichaAddAnchorRow.set(null);
     this.fichaAddAnchorDetailId.set(null);
     this.fichaAddSelectedPickKey.set(null);
@@ -6247,6 +6261,17 @@ export class QuotationDetail implements OnInit {
     const anchor = this.fichaAddAnchorRow();
     const q = this.quotation();
     if (!anchor || !q) return;
+    if (
+      kind === 'replace' &&
+      anchor.category === 'room' &&
+      this.fichaNeedsStayPick(anchor)
+    ) {
+      this.fichaAddDetailStep.set('pick-stay');
+      this.fichaAddStayPickKey.set(null);
+      this.fichaAddReplaceStaySegmentIndex.set(null);
+      this.fichaAddReplaceStaySlotIndex.set(null);
+      return;
+    }
     if (
       kind === 'replace' &&
       anchor.category === 'room' &&
@@ -6333,6 +6358,16 @@ export class QuotationDetail implements OnInit {
       if (
         this.fichaAddKind() === 'replace' &&
         anchor?.category === 'room' &&
+        this.fichaNeedsStayPick(anchor)
+      ) {
+        this.fichaAddDetailStep.set('pick-stay');
+        this.fichaAddSelectedPickKey.set(null);
+        this.fichaAddSourcePickItems.set([]);
+        return;
+      }
+      if (
+        this.fichaAddKind() === 'replace' &&
+        anchor?.category === 'room' &&
         this.fichaHasMultipleRoomTypes(anchor)
       ) {
         this.fichaAddDetailStep.set('pick-room');
@@ -6340,6 +6375,14 @@ export class QuotationDetail implements OnInit {
         this.fichaAddSourcePickItems.set([]);
         return;
       }
+    }
+    if (this.fichaAddDetailStep() === 'pick-stay') {
+      this.fichaAddDetailStep.set('kind');
+      this.fichaAddKind.set(null);
+      this.fichaAddStayPickKey.set(null);
+      this.fichaAddReplaceStaySegmentIndex.set(null);
+      this.fichaAddReplaceStaySlotIndex.set(null);
+      return;
     }
     if (this.fichaAddDetailStep() === 'pick-room') {
       this.fichaAddDetailStep.set('kind');
@@ -6366,6 +6409,75 @@ export class QuotationDetail implements OnInit {
     const slot = this.fichaMergedRoomsFromExtras(anchor)[slotIndex];
     const rid = (slot?.room_id ?? '').trim();
     this.fichaAddReplaceRoomId.set(rid || null);
+  }
+
+  fichaAddDetailDialogHeader(): string {
+    switch (this.fichaAddDetailStep()) {
+      case 'pick-room':
+        return '¿Qué habitación reemplazar?';
+      case 'pick-stay':
+        return '¿Qué entrada reemplazar?';
+      case 'pick':
+        return 'Elegir servicio del itinerario';
+      default:
+        return 'Añadir línea a la ficha';
+    }
+  }
+
+  fichaNeedsStayPick(row: FileAADetailRow): boolean {
+    if (row.category !== 'room' || row.row_status === 'red') return false;
+    if (this.fichaHotelRoomsHaveDifferentStays(row)) {
+      const slots = this.ensureHotelFichaObsDraft(row).merged_slots ?? [];
+      return slots.some((_, index) => this.hotelStaySegmentsDisplay(row, index).length > 1);
+    }
+    return this.hotelStaySegmentsDisplay(row, null).length > 1;
+  }
+
+  fichaStayActionOptions(
+    row: FileAADetailRow,
+  ): { key: string; segmentIndex: number; slotIndex: number | null; label: string }[] {
+    const labelOf = (seg: FichaHotelStaySegment) => {
+      const nights = this.hotelStayNights(seg.entrada_iso, seg.salida_iso);
+      const noches = nights === 1 ? '1 noche' : `${nights} noches`;
+      return `Entrada ${this.formatIsoDateDm(seg.entrada_iso)} · Salida ${this.formatIsoDateDm(seg.salida_iso)} · ${noches}`;
+    };
+    if (this.fichaHotelRoomsHaveDifferentStays(row)) {
+      const slots = this.ensureHotelFichaObsDraft(row).merged_slots ?? [];
+      const options: { key: string; segmentIndex: number; slotIndex: number | null; label: string }[] = [];
+      slots.forEach((slot, roomIndex) => {
+        this.hotelStaySegmentsDisplay(row, roomIndex).forEach((seg, segmentIndex) => {
+          if (this.hotelStaySegmentsDisplay(row, roomIndex).length <= 1) return;
+          options.push({
+            key: `${roomIndex}:${segmentIndex}`,
+            segmentIndex,
+            slotIndex: roomIndex,
+            label: `${this.fichaMergedRoomLabel(slot, roomIndex)} — ${labelOf(seg)}`,
+          });
+        });
+      });
+      return options;
+    }
+    return this.hotelStaySegmentsDisplay(row, null).map((seg, segmentIndex) => ({
+      key: `all:${segmentIndex}`,
+      segmentIndex,
+      slotIndex: null,
+      label: labelOf(seg),
+    }));
+  }
+
+  onFichaReplaceStayPick(key: string | null): void {
+    this.fichaAddStayPickKey.set(key);
+    const anchor = this.fichaAddAnchorRow();
+    const option = anchor ? this.fichaStayActionOptions(anchor).find((item) => item.key === key) : undefined;
+    this.fichaAddReplaceStaySegmentIndex.set(option?.segmentIndex ?? null);
+    this.fichaAddReplaceStaySlotIndex.set(option ? option.slotIndex : null);
+  }
+
+  continueFichaAddAfterStayPick(): void {
+    const anchor = this.fichaAddAnchorRow();
+    if (!anchor || this.fichaAddReplaceStaySegmentIndex() === null) return;
+    this.fichaAddDetailStep.set('pick');
+    this.loadFichaAddSourcePickItems(anchor);
   }
 
   continueFichaAddAfterRoomPick(): void {
@@ -6397,7 +6509,17 @@ export class QuotationDetail implements OnInit {
         ...base,
         category: 'room',
         room_id: item.roomId,
-        ...(kind === 'replace' && this.fichaAddReplaceRoomSlotIndex() !== null
+        ...(kind === 'replace' && this.fichaAddReplaceStaySegmentIndex() !== null
+          ? {
+              replace_stay_segment_index: this.fichaAddReplaceStaySegmentIndex()!,
+              ...(this.fichaAddReplaceStaySlotIndex() !== null
+                ? { replace_room_slot_index: this.fichaAddReplaceStaySlotIndex()! }
+                : {}),
+            }
+          : {}),
+        ...(kind === 'replace' &&
+        this.fichaAddReplaceStaySegmentIndex() === null &&
+        this.fichaAddReplaceRoomSlotIndex() !== null
           ? {
               replace_room_slot_index: this.fichaAddReplaceRoomSlotIndex()!,
               ...(this.fichaAddReplaceRoomId()
@@ -6436,6 +6558,12 @@ export class QuotationDetail implements OnInit {
   }
 
   confirmDeleteFichaDetailRow(row: FileAADetailRow): void {
+    if (row.row_status !== 'red' && this.fichaNeedsStayPick(row)) {
+      this.fichaDeleteStayRow.set(row);
+      this.fichaDeleteStayPickKey.set(null);
+      this.showFichaDeleteStayDialog.set(true);
+      return;
+    }
     if (row.row_status !== 'red' && row.category === 'room' && this.fichaHasMultipleRoomTypes(row)) {
       this.fichaDeleteRoomRow.set(row);
       this.fichaDeleteRoomSlotIndex.set(null);
@@ -6511,6 +6639,49 @@ export class QuotationDetail implements OnInit {
             this.fichaMergedRoomLabel(slot, index)) + state,
       };
     });
+  }
+
+  closeFichaDeleteStayDialog(): void {
+    if (this.fichaDeleteStayBusy()) return;
+    this.showFichaDeleteStayDialog.set(false);
+    this.fichaDeleteStayRow.set(null);
+    this.fichaDeleteStayPickKey.set(null);
+  }
+
+  confirmDeleteFichaStaySegment(): void {
+    const row = this.fichaDeleteStayRow();
+    const key = this.fichaDeleteStayPickKey();
+    if (!row || !key) return;
+    const option = this.fichaStayActionOptions(row).find((item) => item.key === key);
+    if (!option) return;
+    this.fichaDeleteStayBusy.set(true);
+    this.quotationService
+      .removeStaySegmentFromFileAADetail(row.id, option.segmentIndex, option.slotIndex)
+      .subscribe({
+        next: (updated) => {
+          delete this.hotelFichaObsDraft[row.id];
+          this.fichaFileAA.set(updated);
+          this.syncFichaVisibleDetailsList();
+          this.fichaDeleteStayBusy.set(false);
+          this.showFichaDeleteStayDialog.set(false);
+          this.fichaDeleteStayRow.set(null);
+          this.fichaDeleteStayPickKey.set(null);
+          this.scheduleFichaDetailDragBodyRemount();
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Entrada eliminada',
+            detail: 'Las demás estadías del hotel se mantienen.',
+          });
+        },
+        error: (err) => {
+          this.fichaDeleteStayBusy.set(false);
+          const detail = err.error?.detail;
+          this.messageService.add({
+            severity: 'error',
+            summary: typeof detail === 'string' ? detail : 'No se pudo eliminar la entrada',
+          });
+        },
+      });
   }
 
   closeFichaDeleteRoomDialog(): void {

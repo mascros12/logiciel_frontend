@@ -218,6 +218,21 @@ export class QuotationService {
     );
   }
 
+  removeStaySegmentFromFileAADetail(
+    detailId: string,
+    segmentIndex: number,
+    slotIndex?: number | null,
+  ) {
+    let params = new HttpParams();
+    if (slotIndex !== null && slotIndex !== undefined) {
+      params = params.set('slot_index', String(slotIndex));
+    }
+    return this.http.delete<FileAAWithDetails>(
+      `${this.url}/details/${detailId}/stay-segments/${segmentIndex}`,
+      { params },
+    );
+  }
+
   reorderFileAADetails(fileId: string, body: { detail_ids_in_order: string[] }) {
     return this.http.post<FileAAWithDetails>(
       `${this.url}/file-aa/${fileId}/details/reorder`,

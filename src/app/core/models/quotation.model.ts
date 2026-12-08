@@ -287,6 +287,7 @@ export interface FileAADetailCreateBody {
   mark_anchor_row_red: boolean;
   replace_room_id?: string;
   replace_room_slot_index?: number;
+  replace_stay_segment_index?: number;
   room_id?: string;
   activity_id?: string;
   vehicle_id?: string;
