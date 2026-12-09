@@ -67,6 +67,7 @@ export class TravelRouteListPage implements OnInit {
   readonly modes = [
     { label: 'Entre zonas', value: 'zone_to_zone' },
     { label: 'Entre establecimientos', value: 'place_to_place' },
+    { label: 'Trayectos omitidos', value: 'omitted' },
   ];
   readonly kinds = [
     { label: 'Hotel', value: 'hotel' },
@@ -102,6 +103,25 @@ export class TravelRouteListPage implements OnInit {
           destination_kind: null,
           destination_id: null,
           instructions: '',
+        }, { emitEvent: false });
+      } else if (mode === 'omitted') {
+        const destination = this.form.value.destination_kind;
+        this.form.patchValue({
+          origin_kind: 'hotel',
+          origin_id: this.form.value.origin_kind === 'hotel' ? this.form.value.origin_id : null,
+          origin_zone_id: this.form.value.origin_kind === 'hotel'
+            ? this.form.value.origin_zone_id
+            : null,
+          destination_kind: destination === 'hotel' || destination === 'activity' ? destination : null,
+          destination_id: destination === 'hotel' || destination === 'activity'
+            ? this.form.value.destination_id
+            : null,
+          destination_zone_id: destination === 'hotel' || destination === 'activity'
+            ? this.form.value.destination_zone_id
+            : null,
+          instructions: '',
+          distance_km: null,
+          duration_minutes: null,
         }, { emitEvent: false });
       } else {
         this.form.patchValue({
@@ -221,7 +241,21 @@ export class TravelRouteListPage implements OnInit {
   }
 
   showPlaces(): boolean {
-    return this.form.value.mode === 'place_to_place';
+    return this.form.value.mode === 'place_to_place' || this.form.value.mode === 'omitted';
+  }
+
+  omitted(): boolean {
+    return this.form.value.mode === 'omitted';
+  }
+
+  modeLabel(mode: RouteMode): string {
+    return this.modes.find((item) => item.value === mode)?.label ?? mode;
+  }
+
+  kindOptions(side: 'origin' | 'destination'): { label: string; value: string }[] {
+    if (!this.omitted()) return this.kinds;
+    if (side === 'origin') return this.kinds.filter((item) => item.value === 'hotel');
+    return this.kinds.filter((item) => item.value === 'hotel' || item.value === 'activity');
   }
 
   showDistance(): boolean {
@@ -260,11 +294,12 @@ export class TravelRouteListPage implements OnInit {
 
   private syncValidators(): void {
     const place = this.showPlaces();
+    const catalogPlace = this.form.value.mode === 'place_to_place';
     const distance = this.showDistance();
     const duration = this.showDuration();
     this.setRules('distance_km', distance, [Validators.min(0)]);
     this.setRules('duration_minutes', duration, [Validators.min(0)]);
-    this.setRules('instructions', false, place ? [requiredText] : []);
+    this.setRules('instructions', false, catalogPlace ? [requiredText] : []);
     this.setRules('origin_zone_id', !place, []);
     this.setRules('destination_zone_id', !place, []);
     this.setRules('origin_kind', place, []);
@@ -277,7 +312,7 @@ export class TravelRouteListPage implements OnInit {
     if (!duration) {
       this.form.controls['duration_minutes'].setValue(null, { emitEvent: false });
     }
-    if (!place) {
+    if (!catalogPlace) {
       this.form.controls['instructions'].setValue('', { emitEvent: false });
     }
   }
@@ -297,7 +332,7 @@ export class TravelRouteListPage implements OnInit {
       return;
     }
     const value = this.form.getRawValue();
-    const place = value.mode === 'place_to_place';
+    const place = value.mode === 'place_to_place' || value.mode === 'omitted';
     if (place && (!value.origin_zone_id || !value.destination_zone_id)) {
       this.messages.add({
         severity: 'warn',
@@ -310,7 +345,9 @@ export class TravelRouteListPage implements OnInit {
       ...value,
       distance_km: this.showDistance() ? Number(rawDistance) : null,
       duration_minutes: this.showDuration() ? Number(value.duration_minutes) : null,
-      instructions: place ? String(value.instructions ?? '').trim() : '',
+      instructions: value.mode === 'place_to_place'
+        ? String(value.instructions ?? '').trim()
+        : '',
       origin_kind: place ? value.origin_kind : null,
       origin_id: place ? value.origin_id : null,
       destination_kind: place ? value.destination_kind : null,

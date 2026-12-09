@@ -23,6 +23,7 @@
   <p-table [value]="routes()" [loading]="loading()" [paginator]="true" [rows]="25">
     <ng-template #header>
       <tr>
+        <th>Modalidad</th>
         <th>Origen</th>
         <th>Destino</th>
         <th>Distancia</th>
@@ -33,6 +34,7 @@
     </ng-template>
     <ng-template #body let-row>
       <tr>
+        <td>{{ modeLabel(row.mode) }}</td>
         <td>{{ endpoint(row, 'origin') }}</td>
         <td>{{ endpoint(row, 'destination') }}</td>
         <td>{{ row.distance_label }}</td>
@@ -45,7 +47,7 @@
       </tr>
     </ng-template>
     <ng-template #emptymessage>
-      <tr><td colspan="6">No hay trayectos con este filtro.</td></tr>
+      <tr><td colspan="7">No hay trayectos con este filtro.</td></tr>
     </ng-template>
   </p-table>
 </section>
@@ -64,7 +66,7 @@
 
     @if (showPlaces()) {
       <label>Tipo de origen
-        <p-select formControlName="origin_kind" [options]="kinds" optionLabel="label" optionValue="value" appendTo="body" />
+        <p-select formControlName="origin_kind" [options]="kindOptions('origin')" optionLabel="label" optionValue="value" appendTo="body" />
       </label>
       <label>Origen
         <p-select
@@ -81,7 +83,7 @@
         />
       </label>
       <label>Tipo de destino
-        <p-select formControlName="destination_kind" [options]="kinds" optionLabel="label" optionValue="value" appendTo="body" />
+        <p-select formControlName="destination_kind" [options]="kindOptions('destination')" optionLabel="label" optionValue="value" appendTo="body" />
       </label>
       <label>Destino
         <p-select
@@ -97,9 +99,18 @@
           (onChange)="onPlace('destination')"
         />
       </label>
-      <label>Instrucciones de llegada
-        <textarea pInputTextarea rows="5" formControlName="instructions"></textarea>
-      </label>
+      @if (!omitted()) {
+        <label>Instrucciones de llegada
+          <textarea pInputTextarea rows="5" formControlName="instructions"></textarea>
+        </label>
+      }
+    }
+
+    @if (omitted()) {
+      <p class="travel-routes__hint">
+        Este trayecto no crea una fila en Les trajets al generar el Carnet.
+        El origen es un hotel y el destino, un hotel o una actividad.
+      </p>
     }
 
     @if (showDistance()) {

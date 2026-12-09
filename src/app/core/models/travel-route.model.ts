@@ -1,4 +1,4 @@
-export type RouteMode = 'zone_to_zone' | 'place_to_place';
+export type RouteMode = 'zone_to_zone' | 'place_to_place' | 'omitted';
 export type PlaceKind = 'hotel' | 'activity' | 'provider_branch' | 'vehicle';
 
 export interface TravelRoute {

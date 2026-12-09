@@ -34,6 +34,11 @@
   gap: 0.35rem;
 }
 
+.travel-routes__hint {
+  margin: 0;
+  color: var(--p-text-muted-color, #5c6570);
+}
+
 .travel-routes__switch {
   flex-direction: row !important;
   align-items: center;
