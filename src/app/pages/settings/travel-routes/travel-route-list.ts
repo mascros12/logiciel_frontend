@@ -259,10 +259,12 @@ export class TravelRouteListPage implements OnInit {
   }
 
   showDistance(): boolean {
+    if (this.omitted()) return false;
     return this.form.value.mode === 'zone_to_zone' || this.lodgingPair();
   }
 
   showDuration(): boolean {
+    if (this.omitted()) return false;
     return this.form.value.mode === 'zone_to_zone' || this.timedLeg();
   }
 
@@ -340,11 +342,14 @@ export class TravelRouteListPage implements OnInit {
       });
       return;
     }
+    const omitted = value.mode === 'omitted';
     const rawDistance = value.distance_km;
     const body = {
       ...value,
-      distance_km: this.showDistance() ? Number(rawDistance) : null,
-      duration_minutes: this.showDuration() ? Number(value.duration_minutes) : null,
+      distance_km: omitted || !this.showDistance() ? null : Number(rawDistance),
+      duration_minutes: omitted || !this.showDuration()
+        ? null
+        : Number(value.duration_minutes),
       instructions: value.mode === 'place_to_place'
         ? String(value.instructions ?? '').trim()
         : '',
