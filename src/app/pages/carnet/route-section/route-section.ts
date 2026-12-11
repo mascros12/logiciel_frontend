@@ -34,4 +34,10 @@ export class RouteSection {
   headingOf(row: RouteLine): TrajetHeading {
     return trajetHeading(row);
   }
+
+  boldInstructions(row: RouteLine): boolean {
+    const heading = trajetHeading(row);
+    const ends = new Set([row.originKind, row.destinationKind]);
+    return heading.transfer && !(ends.has('hotel') && ends.has('vehicle'));
+  }
 }

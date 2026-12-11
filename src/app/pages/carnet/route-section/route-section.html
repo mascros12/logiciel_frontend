@@ -37,7 +37,7 @@
       @if (row.instructions) {
         <p
           class="routes__instructions"
-          [class.routes__instructions--transfer]="headingOf(row).transfer"
+          [class.routes__instructions--transfer]="boldInstructions(row)"
         >{{ row.instructions }}</p>
       }
     </article>
