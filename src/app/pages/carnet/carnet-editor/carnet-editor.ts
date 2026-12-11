@@ -3,8 +3,9 @@ import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, HostListener, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmationService, MenuItem, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { SplitButtonModule } from 'primeng/splitbutton';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { SelectModule } from 'primeng/select';
 import { InputTextModule } from 'primeng/inputtext';
@@ -125,6 +126,7 @@ interface RentalTrajetOffer {
     NgTemplateOutlet,
     DragDropModule,
     ButtonModule,
+    SplitButtonModule,
     ConfirmDialogModule,
     InputTextModule,
     TextareaModule,
@@ -246,6 +248,42 @@ export class CarnetEditor implements OnInit {
   readonly validation = computed(() =>
     this.document() ? validateDocument(this.document()!) : [],
   );
+  readonly previewMenu = computed<MenuItem[]>(() => [
+    {
+      label: this.questionnaire() ? 'Cerrar cuestionario' : 'Cuestionario',
+      icon: 'pi pi-list',
+      command: () => this.questionnaire.update((open) => !open),
+    },
+  ]);
+  readonly saveMenu = computed<MenuItem[]>(() => [
+    {
+      label: this.publishing() ? 'Publicando…' : 'Publicar',
+      icon: this.publishing() ? 'pi pi-spin pi-spinner' : 'pi pi-send',
+      disabled:
+        !this.document()
+        || this.dirty()
+        || this.validation().length > 0
+        || this.publishing(),
+      command: () => this.askPublish(),
+    },
+  ]);
+  readonly downloadMenu = computed<MenuItem[]>(() => {
+    const busy = !this.document() || this.downloading() !== null;
+    return [
+      {
+        label: 'PDF ilustrado',
+        icon: 'pi pi-file-pdf',
+        disabled: busy,
+        command: () => this.downloadDraft('illustrated'),
+      },
+      {
+        label: 'PDF simple',
+        icon: 'pi pi-file',
+        disabled: busy,
+        command: () => this.downloadDraft('simple'),
+      },
+    ];
+  });
   readonly imageWarnings = computed(() =>
     this.document() ? documentWarnings(this.document()!) : [],
   );

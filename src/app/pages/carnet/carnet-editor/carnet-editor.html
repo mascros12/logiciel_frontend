@@ -40,40 +40,31 @@
           [queryParams]="{ tab: 'fileaa' }"
         >Volver a la Ficha AA</a>
       }
-      <p-button
+      <p-splitButton
         [label]="previewing() ? 'Editor' : 'Vista previa'"
         icon="pi pi-eye"
         [outlined]="true"
+        [model]="previewMenu()"
+        expandAriaLabel="Cuestionario"
         (onClick)="previewing.set(!previewing())"
       />
-      <p-button
+      <p-splitButton
         label="Guardar"
-        icon="pi pi-save"
-        [loading]="saving()"
-        [disabled]="!dirty()"
+        [icon]="saving() ? 'pi pi-spin pi-spinner' : 'pi pi-save'"
+        [model]="saveMenu()"
+        [buttonDisabled]="!dirty() || saving()"
+        expandAriaLabel="Publicar"
         (onClick)="save()"
       />
-      <p-button
-        label="PDF ilustrado"
-        icon="pi pi-file-pdf"
+      <p-splitButton
+        #downloads
+        label="Descargar"
+        [icon]="downloading() ? 'pi pi-spin pi-spinner' : 'pi pi-download'"
         [outlined]="true"
-        [loading]="downloading() !== null"
+        [model]="downloadMenu()"
         [disabled]="!document() || downloading() !== null"
-        (onClick)="downloadDraft('illustrated')"
-      />
-      <p-button
-        label="PDF simplificado"
-        icon="pi pi-file"
-        [outlined]="true"
-        [loading]="downloading() !== null"
-        [disabled]="!document() || downloading() !== null"
-        (onClick)="downloadDraft('simple')"
-      />
-      <p-button
-        [label]="questionnaire() ? 'Cerrar cuestionario' : 'Cuestionario'"
-        icon="pi pi-list"
-        [outlined]="true"
-        (onClick)="questionnaire.set(!questionnaire())"
+        expandAriaLabel="Elegir el PDF"
+        (onClick)="downloads.onDropdownButtonClick($event)"
       />
       <p-button
         label="Regenerar"
@@ -83,13 +74,6 @@
         [loading]="regenerating()"
         [disabled]="!document() || regenerating()"
         (onClick)="askRegenerate()"
-      />
-      <p-button
-        label="Publicar"
-        icon="pi pi-send"
-        [loading]="publishing()"
-        [disabled]="!document() || dirty() || validation().length > 0"
-        (onClick)="askPublish()"
       />
     </div>
   </header>
