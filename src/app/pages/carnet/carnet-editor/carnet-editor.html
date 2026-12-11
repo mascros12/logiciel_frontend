@@ -1,5 +1,15 @@
 <p-toast />
 <p-confirmDialog />
+@if (downloading(); as message) {
+  <div class="carnet-pdf-wait" role="status" aria-live="polite">
+    <div class="carnet-pdf-wait__card">
+      <span class="carnet-pdf-wait__spinner" aria-hidden="true"></span>
+      <p class="carnet-pdf-wait__title">Generando el PDF</p>
+      <p>{{ message }}</p>
+      <p class="carnet-pdf-wait__hint">No cierre esta página.</p>
+    </div>
+  </div>
+}
 
 <section class="carnet-editor">
   <header class="carnet-editor__header">
@@ -47,16 +57,16 @@
         label="PDF ilustrado"
         icon="pi pi-file-pdf"
         [outlined]="true"
-        [loading]="downloading()"
-        [disabled]="!document()"
+        [loading]="downloading() !== null"
+        [disabled]="!document() || downloading() !== null"
         (onClick)="downloadDraft('illustrated')"
       />
       <p-button
         label="PDF simplificado"
         icon="pi pi-file"
         [outlined]="true"
-        [loading]="downloading()"
-        [disabled]="!document()"
+        [loading]="downloading() !== null"
+        [disabled]="!document() || downloading() !== null"
         (onClick)="downloadDraft('simple')"
       />
       <p-button
@@ -178,8 +188,8 @@
           @for (item of revisions(); track item.revision_number) {
             <li class="carnet-editor__history-item">
               <span>Revisión {{ item.revision_number }} · {{ item.created_at | date: 'dd/MM/yyyy HH:mm' }}</span>
-              <button type="button" (click)="downloadRevision(item.revision_number, 'illustrated')">PDF ilustrado</button>
-              <button type="button" (click)="downloadRevision(item.revision_number, 'simple')">PDF simplificado</button>
+              <button type="button" [disabled]="downloading() !== null" (click)="downloadRevision(item.revision_number, 'illustrated')">PDF ilustrado</button>
+              <button type="button" [disabled]="downloading() !== null" (click)="downloadRevision(item.revision_number, 'simple')">PDF simplificado</button>
             </li>
           }
         </ol>

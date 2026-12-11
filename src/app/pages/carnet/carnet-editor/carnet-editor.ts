@@ -204,7 +204,7 @@ export class CarnetEditor implements OnInit {
   readonly revisions = signal<RevisionItem[]>([]);
   readonly publicPath = signal<string | null>(null);
   readonly publishing = signal(false);
-  readonly downloading = signal(false);
+  readonly downloading = signal<string | null>(null);
   /** Cuando la cotización muestra el carnet en una pestaña, no se leen los parámetros de la ruta. */
   readonly embeddedQuotationId = input<string | null>(null);
   readonly embeddedCarnetId = input<string | null>(null);
@@ -1836,30 +1836,44 @@ export class CarnetEditor implements OnInit {
 
   downloadDraft(style: CarnetPdfStyle): void {
     if (!this.carnetId || this.downloading()) return;
-    this.downloading.set(true);
+    this.downloading.set(this.pdfWaitMessage(style));
     const filename =
       style === 'simple' ? 'carnet-brouillon-simple.pdf' : 'carnet-brouillon.pdf';
     this.carnets.draftPdf(this.carnetId, style).subscribe({
       next: (blob) => {
-        this.downloading.set(false);
+        this.downloading.set(null);
         this.carnets.saveBlob(blob, filename);
       },
       error: () => {
-        this.downloading.set(false);
+        this.downloading.set(null);
         this.messages.add({ severity: 'error', summary: 'No se pudo generar el PDF' });
       },
     });
   }
 
   downloadRevision(revisionNumber: number, style: CarnetPdfStyle): void {
+    if (!this.carnetId || this.downloading()) return;
+    this.downloading.set(this.pdfWaitMessage(style));
     const filename =
       style === 'simple'
         ? `carnet-revision-${revisionNumber}-simple.pdf`
         : `carnet-revision-${revisionNumber}.pdf`;
     this.carnets.revisionPdf(this.carnetId, revisionNumber, style).subscribe({
-      next: (blob) => this.carnets.saveBlob(blob, filename),
-      error: () => this.messages.add({ severity: 'error', summary: 'No se pudo descargar la revisión' }),
+      next: (blob) => {
+        this.downloading.set(null);
+        this.carnets.saveBlob(blob, filename);
+      },
+      error: () => {
+        this.downloading.set(null);
+        this.messages.add({ severity: 'error', summary: 'No se pudo descargar la revisión' });
+      },
     });
+  }
+
+  private pdfWaitMessage(style: CarnetPdfStyle): string {
+    return style === 'simple'
+      ? 'Preparando el PDF simplificado.'
+      : 'Preparando el PDF ilustrado. Incluye las fotos y puede tardar un poco.';
   }
 
   askRevoke(): void {

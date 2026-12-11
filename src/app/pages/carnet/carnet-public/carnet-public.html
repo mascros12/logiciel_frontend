@@ -1,4 +1,22 @@
 <main class="carnet-public">
+  @if (downloading(); as style) {
+    <div class="carnet-pdf-wait" role="status" aria-live="polite">
+      <div class="carnet-pdf-wait__card">
+        <span class="carnet-pdf-wait__spinner" aria-hidden="true"></span>
+        <p class="carnet-pdf-wait__title">
+          {{ style === 'simple' ? 'Préparation du PDF simplifié' : 'Préparation du PDF illustré' }}
+        </p>
+        <p>
+          {{
+            style === 'simple'
+              ? 'Le fichier est en cours de préparation.'
+              : 'Le PDF illustré inclut les photos et peut prendre un moment.'
+          }}
+        </p>
+        <p class="carnet-pdf-wait__hint">Ne fermez pas cette page.</p>
+      </div>
+    </div>
+  }
   @if (loading()) {
     <p>Chargement…</p>
   } @else if (missing() || !document()) {
