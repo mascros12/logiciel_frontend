@@ -56,16 +56,16 @@
         expandAriaLabel="Publicar"
         (onClick)="save()"
       />
-      <p-splitButton
-        #downloads
+      <p-button
         label="Descargar"
-        [icon]="downloading() ? 'pi pi-spin pi-spinner' : 'pi pi-download'"
+        icon="pi pi-angle-down"
+        iconPos="right"
         [outlined]="true"
-        [model]="downloadMenu()"
+        [loading]="downloading() !== null"
         [disabled]="!document() || downloading() !== null"
-        expandAriaLabel="Elegir el PDF"
-        (onClick)="downloads.onDropdownButtonClick($event)"
+        (onClick)="downloadPanel.toggle($event)"
       />
+      <p-menu #downloadPanel [popup]="true" [model]="downloadMenu()" appendTo="body" />
       <p-button
         label="Regenerar"
         icon="pi pi-refresh"

@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ConfirmationService, MenuItem, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { MenuModule } from 'primeng/menu';
 import { SplitButtonModule } from 'primeng/splitbutton';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { SelectModule } from 'primeng/select';
@@ -126,6 +127,7 @@ interface RentalTrajetOffer {
     NgTemplateOutlet,
     DragDropModule,
     ButtonModule,
+    MenuModule,
     SplitButtonModule,
     ConfirmDialogModule,
     InputTextModule,
