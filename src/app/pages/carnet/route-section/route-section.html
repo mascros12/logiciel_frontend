@@ -25,20 +25,30 @@
   }
   <h2 class="routes__title">{{ heading() }}</h2>
   @for (row of establishmentRows(); track $index) {
-    <article class="routes__detail" [class.routes__detail--excursion]="row.activity">
-      <h3 [class.routes__zone]="!row.activity" [class.routes__excursion]="row.activity">
-        @if (headingOf(row).leg) {
-          <span class="routes__leg" [class.routes__leg--transfer]="headingOf(row).transfer">{{ headingOf(row).leg }}</span>
+    <article class="routes__detail">
+      @if (headingOf(row).kind === 'activity') {
+        <p class="routes__line">
+          <span class="routes__activity-title">{{ headingOf(row).lead }}</span>
+          @if (row.instructions) {
+            <span class="routes__instructions"> {{ row.instructions }}</span>
+          }
+        </p>
+      } @else {
+        <h3 class="routes__zone">
+          @if (headingOf(row).kind === 'lodging') {
+            @if (headingOf(row).zones) {
+              <span class="routes__zones">{{ headingOf(row).zones }}</span>
+            }
+            @if (headingOf(row).rest) {
+              <span class="routes__rest"> {{ headingOf(row).rest }}</span>
+            }
+          } @else if (headingOf(row).lead) {
+            <span class="routes__rest">{{ headingOf(row).lead }}</span>
+          }
+        </h3>
+        @if (row.instructions) {
+          <p class="routes__instructions">{{ row.instructions }}</p>
         }
-        @if (headingOf(row).hotels) {
-          <span class="routes__hotels">{{ headingOf(row).hotels }}</span>
-        }
-      </h3>
-      @if (row.instructions) {
-        <p
-          class="routes__instructions"
-          [class.routes__instructions--transfer]="boldInstructions(row)"
-        >{{ row.instructions }}</p>
       }
     </article>
   }

@@ -32,6 +32,7 @@
   width: 100%;
   border-collapse: collapse;
   margin-bottom: 1rem;
+  table-layout: fixed;
 }
 
 .routes__table th,
@@ -40,6 +41,17 @@
   vertical-align: top;
   padding: 0.55rem 0.6rem;
   border-bottom: 1px solid #e4e7ef;
+}
+
+.routes__table th:first-child,
+.routes__table td:first-child {
+  width: 40%;
+}
+
+.routes__table th:nth-child(n + 2),
+.routes__table td:nth-child(n + 2) {
+  width: 30%;
+  text-align: center;
 }
 
 .routes__table th {
@@ -82,6 +94,7 @@
     border: 0;
     padding: 0;
     overflow-wrap: anywhere;
+    text-align: left;
   }
 
   .routes__table td:first-child {
@@ -112,37 +125,35 @@
   box-shadow: 0 10px 28px rgba(3, 12, 61, 0.08);
 }
 
-.routes__leg {
+.routes__zone,
+.routes__rest,
+.routes__zones {
+  color: #111;
   font-weight: 700;
+}
+
+.routes__zones {
   text-decoration: underline;
   text-underline-offset: 0.12em;
 }
 
-.routes__leg--transfer {
-  text-decoration: none;
-}
-
-.routes__hotels {
-  font-weight: 400;
-}
-
-.routes__leg + .routes__hotels {
-  margin-left: 0.4rem;
-}
-
 .routes__detail h3,
-.routes__places,
+.routes__line,
 .routes__instructions {
   margin: 0.15rem 0;
   white-space: pre-wrap;
+  color: #111;
+  font-weight: 400;
 }
 
-.routes__instructions--transfer {
-  font-weight: 700;
+.routes__line,
+.routes__instructions {
+  text-align: justify;
 }
 
-.routes__detail--excursion,
-.routes__detail--excursion h3,
-.routes__detail--excursion p {
+.routes__activity-title {
   color: #9b1b1b;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
 }

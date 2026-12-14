@@ -12,6 +12,8 @@ export interface Zone {
   name: string;
   province: Province;
   image_id: string | null;
+  image_focus_x?: number;
+  image_focus_y?: number;
   nearby_zone_ids: string[];
   created_at: string;
   updated_at: string;
@@ -21,6 +23,8 @@ export interface ZoneCreate {
   name: string;
   province: Province;
   nearby_zone_ids: string[];
+  image_focus_x?: number;
+  image_focus_y?: number;
 }
 
 export type ZoneUpdate = Partial<ZoneCreate>;

@@ -20,7 +20,22 @@ export class RouteSection {
   readonly rows = input<RouteLine[]>([]);
 
   zoneRows(): RouteLine[] {
-    return this.rows().filter((row) => row.tone === 'zone');
+    return [
+      ...this.rows().filter((row) => row.tone === 'zone'),
+      {
+        tone: 'zone',
+        originZone: 'Alajuela',
+        destinationZone: 'Aéroport',
+        originPlace: '',
+        destinationPlace: '',
+        originLodging: '',
+        destinationLodging: '',
+        distanceLabel: '10 km',
+        durationLabel: '40 min',
+        instructions: '',
+        activity: false,
+      },
+    ];
   }
 
   establishmentRows(): RouteLine[] {
@@ -33,11 +48,5 @@ export class RouteSection {
 
   headingOf(row: RouteLine): TrajetHeading {
     return trajetHeading(row);
-  }
-
-  boldInstructions(row: RouteLine): boolean {
-    const heading = trajetHeading(row);
-    const ends = new Set([row.originKind, row.destinationKind]);
-    return heading.transfer && !(ends.has('hotel') && ends.has('vehicle'));
   }
 }

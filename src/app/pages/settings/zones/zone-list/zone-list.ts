@@ -14,6 +14,7 @@ import { Province, Zone, ZoneListResponse, zoneOptionLabel } from '../../../../c
 import { ZoneService } from '../../../../core/services/zone.service';
 import { apiErrorSummary } from '../../../../core/utils/form-validation.util';
 import { prepareZoneImage } from '../../../../core/utils/prepare-zone-image';
+import { ImageFocus } from '../../../../shared/components/image-focus/image-focus';
 
 @Component({
   selector: 'app-zone-list',
@@ -30,6 +31,7 @@ import { prepareZoneImage } from '../../../../core/utils/prepare-zone-image';
     MultiSelectModule,
     ToastModule,
     ConfirmDialogModule,
+    ImageFocus,
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './zone-list.html',
@@ -43,6 +45,8 @@ export class ZoneList implements OnInit, OnDestroy {
   editing = signal<Zone | null>(null);
   searchTerm = '';
   readonly imagePreview = signal<string | null>(null);
+  readonly imageFocusX = signal(0.5);
+  readonly imageFocusY = signal(0.5);
   private pendingImage: File | null = null;
   private imageObjectUrl: string | null = null;
   readonly rowsPerPage = 25;
@@ -98,6 +102,8 @@ export class ZoneList implements OnInit, OnDestroy {
   openCreate(): void {
     this.editing.set(null);
     this.pendingImage = null;
+    this.imageFocusX.set(0.5);
+    this.imageFocusY.set(0.5);
     this.releaseImage();
     this.form.reset({ name: '', province: null, nearby_zone_ids: [] });
     this.showDialog.set(true);
@@ -106,6 +112,8 @@ export class ZoneList implements OnInit, OnDestroy {
   openEdit(zone: Zone): void {
     this.editing.set(zone);
     this.pendingImage = null;
+    this.imageFocusX.set(zone.image_focus_x ?? 0.5);
+    this.imageFocusY.set(zone.image_focus_y ?? 0.5);
     this.releaseImage();
     this.form.reset({
       name: zone.name,
@@ -120,12 +128,16 @@ export class ZoneList implements OnInit, OnDestroy {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0] ?? null;
     input.value = '';
+    this.imageFocusX.set(0.5);
+    this.imageFocusY.set(0.5);
     void this.useImage(file);
   }
 
   clearImage(): void {
     const current = this.editing();
     this.pendingImage = null;
+    this.imageFocusX.set(0.5);
+    this.imageFocusY.set(0.5);
     this.releaseImage();
     if (!current?.image_id) return;
     this.zoneService.clearImage(current.id).subscribe({
@@ -148,11 +160,16 @@ export class ZoneList implements OnInit, OnDestroy {
       province: Province;
       nearby_zone_ids: string[];
     };
+    const framed = {
+      ...values,
+      image_focus_x: this.imageFocusX(),
+      image_focus_y: this.imageFocusY(),
+    };
     this.saving.set(true);
 
     const req = current
-      ? this.zoneService.update(current.id, values)
-      : this.zoneService.create(values);
+      ? this.zoneService.update(current.id, framed)
+      : this.zoneService.create(framed);
 
     req.subscribe({
       next: (saved) => {
@@ -172,7 +189,7 @@ export class ZoneList implements OnInit, OnDestroy {
           return;
         }
         this.zoneService.uploadImage(saved.id, file).subscribe({
-          next: () => finish(),
+          next: () => this.keepFocus(saved.id, finish),
           error: (err: { status?: number; error?: { detail?: unknown } }) => {
             this.saving.set(false);
             const detail = apiErrorSummary(
@@ -196,6 +213,24 @@ export class ZoneList implements OnInit, OnDestroy {
             typeof err.error?.detail === 'string' ? err.error.detail : 'No se pudo guardar la zona',
         });
       },
+    });
+  }
+
+  setImageFocus(point: { x: number; y: number }): void {
+    this.imageFocusX.set(point.x);
+    this.imageFocusY.set(point.y);
+  }
+
+  private keepFocus(id: string, done: () => void): void {
+    const x = this.imageFocusX();
+    const y = this.imageFocusY();
+    if (x === 0.5 && y === 0.5) {
+      done();
+      return;
+    }
+    this.zoneService.update(id, { image_focus_x: x, image_focus_y: y }).subscribe({
+      next: () => done(),
+      error: () => done(),
     });
   }
 

@@ -21,6 +21,8 @@ export interface RegionalRecommendation {
   difficulty_text: string | null;
   description: string | null;
   image_id: string | null;
+  image_focus_x?: number;
+  image_focus_y?: number;
 }
 
 export interface RegionalRecommendationList {
@@ -72,4 +74,6 @@ export interface RegionalRecommendationWrite {
   description?: string | null;
   clear_activity?: boolean;
   clear_coordinates?: boolean;
+  image_focus_x?: number;
+  image_focus_y?: number;
 }

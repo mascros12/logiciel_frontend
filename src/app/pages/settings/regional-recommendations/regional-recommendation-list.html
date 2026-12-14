@@ -148,7 +148,12 @@
       <input type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" (change)="onImage($event)" />
     </label>
     @if (imagePreview(); as src) {
-      <img class="regional-recommendations__photo" [src]="src" alt="Imagen de la recomendación" />
+      <app-image-focus
+        [src]="src"
+        [focusX]="imageFocusX()"
+        [focusY]="imageFocusY()"
+        (focusChange)="setImageFocus($event)"
+      />
     }
     @if (imagePreview() || editing()?.image_id) {
       <p-button type="button" label="Quitar imagen" [text]="true" severity="danger" (onClick)="clearImage()" />

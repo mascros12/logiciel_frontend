@@ -1,0 +1,10 @@
+<div
+  class="image-focus"
+  (pointerdown)="start($event)"
+  (pointermove)="move($event)"
+  (pointerup)="end()"
+  (pointercancel)="end()"
+>
+  <img #photo [src]="src()" [style.object-position]="position()" alt="Recorte de la imagen" draggable="false" />
+</div>
+<p class="image-focus__hint">Arrastre la foto para elegir qué parte se ve en el carnet ilustrado. El marco es vertical, como la ficha.</p>

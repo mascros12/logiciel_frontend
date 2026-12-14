@@ -1298,12 +1298,43 @@ export interface RouteLine {
   destinationKind?: string;
 }
 
+const AIRPORT_HOTEL_TRANSFER = 'transfer aeropuerto/hotel';
+
+export function airportTransferVehicleIds(document: CarnetDocument): Set<string> {
+  const found = new Set<string>();
+  for (const block of document.blocks) {
+    if (block.removed || !block.visible || block.type !== 'transport' || !block.product_id) continue;
+    if (foldLabel(textOf(block.content, 'service_type')) === AIRPORT_HOTEL_TRANSFER) {
+      found.add(block.product_id);
+    }
+  }
+  return found;
+}
+
+export function hidesHotelAirportTransfer(
+  content: CarnetBlock['content'],
+  vehicleIds: ReadonlySet<string>,
+): boolean {
+  const originKind = content['origin_kind'];
+  const destinationKind = content['destination_kind'];
+  if (
+    (originKind !== 'hotel' || destinationKind !== 'vehicle')
+    && (originKind !== 'vehicle' || destinationKind !== 'hotel')
+  ) {
+    return false;
+  }
+  const vehicleId = originKind === 'vehicle' ? content['origin_id'] : content['destination_id'];
+  return typeof vehicleId === 'string' && vehicleIds.has(vehicleId);
+}
+
 export function itineraryRoutes(document: CarnetDocument, parentId?: string): RouteLine[] {
+  const hidden = airportTransferVehicleIds(document);
   return document.blocks
     .filter((block) => {
       if (block.type !== 'itinerary_route' || block.removed || !block.visible) return false;
       if (parentId && block.parent_id !== parentId) return false;
-      return block.content['included'] !== false;
+      if (block.content['included'] === false) return false;
+      return !hidesHotelAirportTransfer(block.content, hidden);
     })
     .sort((left, right) => left.position - right.position)
     .map((block) => ({
@@ -1378,25 +1409,102 @@ export function zonePair(row: RouteLine): string {
 }
 
 export interface TrajetHeading {
+  kind: 'lodging' | 'activity' | 'transfer';
+  zones: string;
+  rest: string;
+  lead: string;
   leg: string;
   hotels: string;
   transfer: boolean;
 }
 
 export function trajetHeading(row: RouteLine): TrajetHeading {
-  if (isTransferLeg(row)) {
-    return { leg: transferTitle(row), hotels: '', transfer: true };
+  if (isHotelActivity(row)) {
+    const lead = activityLead(row);
+    return {
+      kind: 'activity',
+      zones: '',
+      rest: '',
+      lead,
+      leg: lead,
+      hotels: '',
+      transfer: false,
+    };
   }
-  const distance = routePlain(row.distanceLabel);
-  const zones = zonePair(row);
-  const leg = distance ? `${zones}  ${distance}`.trim() : zones;
-  const hotels = [
+  if (isLodgingTitle(row)) {
+    const zones = zoneLabel(row);
+    const rest = [routePlain(row.distanceLabel), endpointNames(row)]
+      .filter((part) => part.length > 0)
+      .join(' ');
+    return {
+      kind: 'lodging',
+      zones,
+      rest,
+      lead: '',
+      leg: zones,
+      hotels: rest,
+      transfer: false,
+    };
+  }
+  const lead = transferTitle(row);
+  return {
+    kind: 'transfer',
+    zones: '',
+    rest: '',
+    lead,
+    leg: lead,
+    hotels: '',
+    transfer: true,
+  };
+}
+
+function isHotelActivity(row: RouteLine): boolean {
+  const ends = new Set([row.originKind ?? '', row.destinationKind ?? '']);
+  if (ends.has('vehicle') || ends.has('provider_branch')) return false;
+  if (ends.has('hotel') && ends.has('activity')) return true;
+  return row.activity && !isTransferLeg(row);
+}
+
+function isLodgingTitle(row: RouteLine): boolean {
+  if (isHotelActivity(row)) return false;
+  const ends = new Set(
+    [row.originKind ?? '', row.destinationKind ?? ''].filter((kind) => kind.length > 0),
+  );
+  if (ends.size === 1 && ends.has('hotel')) return true;
+  if (ends.has('hotel') && ends.has('vehicle') && ends.size === 2) return true;
+  return !isTransferLeg(row);
+}
+
+function zoneLabel(row: RouteLine): string {
+  const origin = routePlain(row.originZone);
+  const destination = routePlain(row.destinationZone);
+  if (
+    origin.length > 0
+    && destination.length > 0
+    && foldZone(origin) === foldZone(destination)
+  ) {
+    return origin;
+  }
+  return zonePair(row);
+}
+
+function endpointNames(row: RouteLine): string {
+  return [
     routePlain(row.originLodging || row.originPlace),
     routePlain(row.destinationLodging || row.destinationPlace),
   ]
     .filter((part) => part.length > 0)
     .join(' - ');
-  return { leg, hotels, transfer: false };
+}
+
+function activityLead(row: RouteLine): string {
+  const origin = routePlain(row.originPlace || row.originLodging || row.originZone);
+  const destination = routePlain(
+    row.destinationPlace || row.destinationLodging || row.destinationZone,
+  );
+  const duration = routePlain(row.durationLabel);
+  const title = `Pour aller de ${origin} au ${destination}`;
+  return duration ? `${title} (${duration}) :` : `${title} :`;
 }
 
 function isTransferLeg(row: RouteLine): boolean {

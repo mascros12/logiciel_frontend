@@ -1012,7 +1012,7 @@ describe('página de imagen', () => {
         instructions: 'Prendre la route.',
         activity: false,
       }),
-      'Río Celeste - Carara  172 km Finca la Amistad - Selva Color',
+      'Río Celeste - Carara 172 km Finca la Amistad - Selva Color',
     );
     assert.equal(
       establishmentRouteTitle({
@@ -1030,7 +1030,7 @@ describe('página de imagen', () => {
         originKind: 'hotel',
         destinationKind: 'vehicle',
       }),
-      'Arenal 12 km. Hotel Arco - Interbus',
+      'Arenal 12 km Hotel Arco - Interbus',
     );
     assert.equal(
       establishmentRouteTitle({

@@ -27,6 +27,7 @@ import {
 } from '../../../core/models/regional-recommendation.model';
 import { RegionalRecommendationService } from '../../../core/services/regional-recommendation.service';
 import { FieldErrorComponent } from '../../../shared/components/field-error/field-error.component';
+import { ImageFocus } from '../../../shared/components/image-focus/image-focus';
 import { coordinatePairValidator } from '../../../core/utils/coordinate.util';
 import {
   apiErrorSummary,
@@ -50,6 +51,7 @@ import {
     ToggleSwitchModule,
     ToastModule,
     FieldErrorComponent,
+    ImageFocus,
   ],
   providers: [MessageService],
   templateUrl: './regional-recommendation-list.html',
@@ -58,6 +60,8 @@ import {
 export class RegionalRecommendationListPage implements OnInit, OnDestroy {
   readonly rows = signal<RegionalRecommendation[]>([]);
   readonly imagePreview = signal<string | null>(null);
+  readonly imageFocusX = signal(0.5);
+  readonly imageFocusY = signal(0.5);
   private pendingImage: File | null = null;
   private imageObjectUrl: string | null = null;
   readonly options = signal<RegionalRecommendationOptions | null>(null);
@@ -164,6 +168,8 @@ export class RegionalRecommendationListPage implements OnInit, OnDestroy {
   openCreate(): void {
     this.editing.set(null);
     this.pendingImage = null;
+    this.imageFocusX.set(0.5);
+    this.imageFocusY.set(0.5);
     this.releaseImage();
     this.form.reset({
       category: 'activity',
@@ -186,6 +192,8 @@ export class RegionalRecommendationListPage implements OnInit, OnDestroy {
   openEdit(row: RegionalRecommendation): void {
     this.editing.set(row);
     this.pendingImage = null;
+    this.imageFocusX.set(row.image_focus_x ?? 0.5);
+    this.imageFocusY.set(row.image_focus_y ?? 0.5);
     this.releaseImage();
     if (row.image_id) this.loadImage(row.id);
     this.form.reset({
@@ -284,6 +292,8 @@ export class RegionalRecommendationListPage implements OnInit, OnDestroy {
       duration_text: restaurant ? null : String(raw.duration_text ?? '').trim() || null,
       difficulty_text: restaurant ? null : String(raw.difficulty_text ?? '').trim() || null,
       description,
+      image_focus_x: this.imageFocusX(),
+      image_focus_y: this.imageFocusY(),
     };
     this.saving.set(true);
     const current = this.editing();
@@ -306,7 +316,7 @@ export class RegionalRecommendationListPage implements OnInit, OnDestroy {
           return;
         }
         this.api.uploadImage(saved.id, file).subscribe({
-          next: () => finish(),
+          next: () => this.keepFocus(saved.id, finish),
           error: (error: { error?: { detail?: unknown } }) => {
             this.saving.set(false);
             this.messages.add({
@@ -326,6 +336,24 @@ export class RegionalRecommendationListPage implements OnInit, OnDestroy {
           detail: apiErrorSummary(error, 'Revise los datos.'),
         });
       },
+    });
+  }
+
+  setImageFocus(point: { x: number; y: number }): void {
+    this.imageFocusX.set(point.x);
+    this.imageFocusY.set(point.y);
+  }
+
+  private keepFocus(id: string, done: () => void): void {
+    const x = this.imageFocusX();
+    const y = this.imageFocusY();
+    if (x === 0.5 && y === 0.5) {
+      done();
+      return;
+    }
+    this.api.update(id, { image_focus_x: x, image_focus_y: y }).subscribe({
+      next: () => done(),
+      error: () => done(),
     });
   }
 
@@ -354,6 +382,8 @@ export class RegionalRecommendationListPage implements OnInit, OnDestroy {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0] ?? null;
     input.value = '';
+    this.imageFocusX.set(0.5);
+    this.imageFocusY.set(0.5);
     this.pendingImage = file;
     this.releaseImage();
     if (!file) return;
@@ -364,6 +394,8 @@ export class RegionalRecommendationListPage implements OnInit, OnDestroy {
   clearImage(): void {
     const current = this.editing();
     this.pendingImage = null;
+    this.imageFocusX.set(0.5);
+    this.imageFocusY.set(0.5);
     this.releaseImage();
     if (!current?.image_id) return;
     this.api.clearImage(current.id).subscribe({

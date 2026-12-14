@@ -46,7 +46,9 @@ import {
   blockById,
   blockIssueIds,
   blockTitle,
+  airportTransferVehicleIds,
   blockWasEdited,
+  hidesHotelAirportTransfer,
   coordsOf,
   dateOf,
   documentWarnings,
@@ -237,9 +239,15 @@ export class CarnetEditor implements OnInit {
   readonly recommendations = computed(() =>
     this.listed().filter((block) => block.type === 'regional_recommendation'),
   );
-  readonly tripRoutes = computed(() =>
-    this.listed().filter((block) => block.type === 'itinerary_route'),
-  );
+  readonly tripRoutes = computed(() => {
+    const document = this.document();
+    const hidden = document ? airportTransferVehicleIds(document) : new Set<string>();
+    return this.listed().filter(
+      (block) =>
+        block.type === 'itinerary_route'
+        && !hidesHotelAirportTransfer(block.content, hidden),
+    );
+  });
   readonly days = computed(() =>
     (this.document() ? visibleBlocks(this.document()!) : []).filter((block) => block.type === 'day'),
   );
