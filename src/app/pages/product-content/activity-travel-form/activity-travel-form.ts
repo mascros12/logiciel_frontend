@@ -1,8 +1,12 @@
-import { Component, DestroyRef, effect, inject, input, output, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from 'primeng/checkbox';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { InputTextModule } from 'primeng/inputtext';
+import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { ToastModule } from 'primeng/toast';
 import { ActivityService } from '../../../core/services/activity.service';
@@ -27,7 +31,16 @@ interface ExtraRow {
 @Component({
   selector: 'app-activity-travel-form',
   standalone: true,
-  imports: [FormsModule, ButtonModule, TextareaModule, ToastModule],
+  imports: [
+    FormsModule,
+    ButtonModule,
+    CheckboxModule,
+    InputNumberModule,
+    InputTextModule,
+    SelectModule,
+    TextareaModule,
+    ToastModule,
+  ],
   providers: [MessageService],
   templateUrl: './activity-travel-form.html',
   styleUrls: ['../content-shared.scss', './activity-travel-form.scss'],
@@ -49,8 +62,14 @@ export class ActivityTravelForm {
   readonly rows = signal<SequenceRow[]>([]);
   readonly extras = signal<ExtraRow[]>([]);
   readonly catalog = signal<{ id: string; name: string }[]>([]);
-  readonly pickId = signal('');
+  readonly pickId = signal<string | null>(null);
   readonly saving = signal(false);
+  readonly choices = computed(() => {
+    const used = new Set(this.rows().map((row) => row.activityId));
+    return this.catalog()
+      .filter((item) => item.id !== this.entityId() && !used.has(item.id))
+      .sort((left, right) => left.name.localeCompare(right.name, 'es'));
+  });
   private loadedKey = '';
 
   constructor() {
@@ -87,28 +106,19 @@ export class ActivityTravelForm {
       });
   }
 
-  choices(): { id: string; name: string }[] {
-    const used = new Set(this.rows().map((row) => row.activityId));
-    return this.catalog()
-      .filter((item) => item.id !== this.entityId() && !used.has(item.id))
-      .sort((left, right) => left.name.localeCompare(right.name, 'es'));
-  }
-
   addLinked(): void {
     const id = this.pickId();
     const chosen = this.catalog().find((item) => item.id === id);
     if (!chosen) return;
     const next = this.rows().length + 1;
     this.rows.set([...this.rows(), { activityId: chosen.id, name: chosen.name, position: next }]);
-    this.pickId.set('');
+    this.pickId.set(null);
   }
 
-  setPosition(index: number, raw: string | number): void {
-    const position = Number(raw);
+  setPosition(index: number, raw: number | null): void {
+    if (raw == null || !Number.isFinite(raw)) return;
     this.rows.update((rows) =>
-      rows.map((row, current) =>
-        current === index ? { ...row, position: Number.isFinite(position) ? position : row.position } : row,
-      ),
+      rows.map((row, current) => (current === index ? { ...row, position: raw } : row)),
     );
   }
 
