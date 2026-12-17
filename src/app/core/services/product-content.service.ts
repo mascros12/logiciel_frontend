@@ -108,6 +108,20 @@ export class ProductContentService {
     );
   }
 
+  saveActivityTravel(
+    id: string,
+    body: {
+      is_lodging: boolean;
+      sequence: string[];
+      extra_routes: { title: string; instructions: string }[];
+    },
+  ) {
+    return this.http.put<ActivityContentDetail>(
+      `${this.url}/activities/${id}/travel`,
+      body,
+    );
+  }
+
   saveCarnetNotes(
     entity: 'hotels' | 'activities',
     id: string,

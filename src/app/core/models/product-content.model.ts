@@ -172,6 +172,22 @@ export interface ActivityContentDetail {
   carnet_notes: string | null;
   carnet_notes_suggestion: string | null;
   skip_routes: boolean;
+  is_lodging: boolean;
+  sequence: ActivitySequenceMember[];
+  extra_routes: ActivityExtraRouteView[];
+}
+
+export interface ActivitySequenceMember {
+  activity_id: string;
+  name: string;
+  position: number;
+}
+
+export interface ActivityExtraRouteView {
+  id: string;
+  title: string;
+  instructions: string;
+  position: number;
 }
 
 export interface VehicleContentDetail {

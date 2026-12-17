@@ -1,0 +1,87 @@
+<p-toast />
+<section class="section-card">
+  <h3 class="section-title">Viaje</h3>
+  <label class="skip-routes">
+    <input
+      type="checkbox"
+      [checked]="lodging()"
+      [disabled]="saving()"
+      (change)="lodging.set($any($event.target).checked)"
+    />
+    <span>Alojamiento</span>
+  </label>
+  <p class="field-hint">
+    Si está marcado, esta actividad cuenta como el alojamiento del día en que se realiza.
+  </p>
+
+  <h4 class="travel-subtitle">Actividades vinculadas</h4>
+  <p class="field-hint">
+    El número define el orden. El 1 va primero: por ejemplo el guía y después el volcán,
+    porque hay que recoger al guía.
+  </p>
+  <ul class="travel-list">
+    @for (row of rows(); track row.activityId; let index = $index) {
+      <li>
+        <input
+          class="travel-position"
+          type="number"
+          min="1"
+          [ngModel]="row.position"
+          (ngModelChange)="setPosition(index, $event)"
+          [disabled]="saving()"
+        />
+        <span>{{ row.name }}</span>
+        @if (row.activityId !== entityId()) {
+          <button type="button" class="travel-remove" [disabled]="saving()" (click)="removeLinked(index)">
+            Quitar
+          </button>
+        }
+      </li>
+    }
+  </ul>
+  <div class="travel-add">
+    <select [ngModel]="pickId()" (ngModelChange)="pickId.set($event)" [disabled]="saving()">
+      <option value="">Agregar actividad</option>
+      @for (item of choices(); track item.id) {
+        <option [value]="item.id">{{ item.name }}</option>
+      }
+    </select>
+    <p-button label="Vincular" [text]="true" [disabled]="saving() || !pickId()" (onClick)="addLinked()" />
+  </div>
+
+  <h4 class="travel-subtitle">Trayectos extra</h4>
+  <p class="field-hint">
+    Solo título e indicaciones. En el carnet quedan en el momento de esta actividad.
+  </p>
+  @for (row of extras(); track $index; let index = $index) {
+    <div class="travel-extra">
+      <label>
+        Título
+        <input
+          class="w-full"
+          [ngModel]="row.title"
+          (ngModelChange)="setExtra(index, 'title', $event)"
+          [disabled]="saving()"
+        />
+      </label>
+      <label>
+        Indicaciones
+        <textarea
+          pInputTextarea
+          rows="3"
+          class="w-full"
+          [ngModel]="row.instructions"
+          (ngModelChange)="setExtra(index, 'instructions', $event)"
+          [disabled]="saving()"
+        ></textarea>
+      </label>
+      <button type="button" class="travel-remove" [disabled]="saving()" (click)="removeExtra(index)">
+        Quitar trayecto
+      </button>
+    </div>
+  }
+  <div class="actions">
+    <p-button label="Agregar trayecto" [text]="true" [disabled]="saving()" (onClick)="addExtra()" />
+    <p-button label="Guardar" [loading]="saving()" (onClick)="save()" />
+  </div>
+</section>

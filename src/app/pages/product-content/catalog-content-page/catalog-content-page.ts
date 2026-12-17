@@ -22,6 +22,7 @@ import { ContentEditor } from '../content-editor/content-editor';
 import { ContentEnrichAction } from '../content-enrich-action/content-enrich-action';
 import { CatalogContactForm, CatalogContactSaved } from '../catalog-contact-form/catalog-contact-form';
 import { ActivitySkipRoutesForm } from '../activity-skip-routes-form/activity-skip-routes-form';
+import { ActivityTravelForm } from '../activity-travel-form/activity-travel-form';
 import { CarnetNotesForm } from '../carnet-notes-form/carnet-notes-form';
 import { TrajetNameForm } from '../trajet-name-form/trajet-name-form';
 
@@ -39,6 +40,7 @@ type CatalogKind = 'activities' | 'vehicles';
     ContentEnrichAction,
     CatalogContactForm,
     ActivitySkipRoutesForm,
+    ActivityTravelForm,
     CarnetNotesForm,
     TrajetNameForm,
   ],
@@ -141,6 +143,15 @@ export class CatalogContentPage implements OnInit {
 
   onSkipRoutesSaved(skipRoutes: boolean): void {
     this.activity.update((current) => current ? { ...current, skip_routes: skipRoutes } : current);
+  }
+
+  onTravelSaved(detail: ActivityContentDetail): void {
+    this.activity.update((current) => current ? {
+      ...current,
+      is_lodging: detail.is_lodging,
+      sequence: detail.sequence,
+      extra_routes: detail.extra_routes,
+    } : current);
   }
 
   onTrajetSaved(name: string | null): void {

@@ -67,6 +67,14 @@
       [skipRoutes]="item.skip_routes === true"
       (saved)="onSkipRoutesSaved($event)"
     />
+    <app-activity-travel-form
+      [entityId]="item.id"
+      [activityName]="item.name_es || item.name"
+      [isLodging]="item.is_lodging === true"
+      [sequence]="item.sequence"
+      [extraRoutes]="item.extra_routes"
+      (saved)="onTravelSaved($event)"
+    />
     <app-content-editor
       entityType="activities"
       [entityId]="item.id"

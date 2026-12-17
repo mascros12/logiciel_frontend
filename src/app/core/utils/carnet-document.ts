@@ -1296,6 +1296,7 @@ export interface RouteLine {
   activity: boolean;
   originKind?: string;
   destinationKind?: string;
+  title?: string;
 }
 
 const AIRPORT_HOTEL_TRANSFER = 'transfer aeropuerto/hotel';
@@ -1351,10 +1352,17 @@ export function itineraryRoutes(document: CarnetDocument, parentId?: string): Ro
       activity: routeIncludesActivity(block.content),
       originKind: kindOf(block.content, 'origin_kind'),
       destinationKind: kindOf(block.content, 'destination_kind'),
+      title: plainHeading(block.content),
     }));
 }
 
+function plainHeading(content: CarnetBlock['content']): string {
+  const heading = content['heading'];
+  return typeof heading === 'string' ? heading : '';
+}
+
 export function routeIncludesActivity(content: CarnetBlock['content']): boolean {
+  if (plainHeading(content).trim()) return false;
   if (content['pair'] === 'activity') return true;
   if (content['mode'] !== 'place_to_place') return false;
   const originKind = content['origin_kind'];
@@ -1409,7 +1417,7 @@ export function zonePair(row: RouteLine): string {
 }
 
 export interface TrajetHeading {
-  kind: 'lodging' | 'activity' | 'transfer';
+  kind: 'lodging' | 'activity' | 'transfer' | 'custom';
   zones: string;
   rest: string;
   lead: string;
@@ -1419,6 +1427,18 @@ export interface TrajetHeading {
 }
 
 export function trajetHeading(row: RouteLine): TrajetHeading {
+  const custom = (row.title ?? '').trim();
+  if (custom) {
+    return {
+      kind: 'custom',
+      zones: '',
+      rest: '',
+      lead: custom,
+      leg: custom,
+      hotels: '',
+      transfer: false,
+    };
+  }
   if (isHotelActivity(row)) {
     const lead = activityLead(row);
     return {

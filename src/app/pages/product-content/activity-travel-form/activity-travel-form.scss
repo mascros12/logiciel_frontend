@@ -1,0 +1,53 @@
+.travel-subtitle {
+  margin: 1.1rem 0 0.35rem;
+  font-size: 0.95rem;
+}
+
+.travel-list {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+}
+
+.travel-position {
+  width: 4.2rem;
+}
+
+.travel-add {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+
+  select {
+    min-width: 16rem;
+    max-width: 100%;
+  }
+}
+
+.travel-extra {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 0 0 0.85rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--p-content-border-color, #e5e7eb);
+}
+
+.travel-remove {
+  border: 0;
+  background: none;
+  color: var(--p-red-500, #b42318);
+  cursor: pointer;
+  font-size: 0.85rem;
+  padding: 0;
+}
