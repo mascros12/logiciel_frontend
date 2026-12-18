@@ -1,0 +1,73 @@
+<p-toast />
+
+<section class="section-card">
+  <h3 class="section-title">Instrucciones especiales</h3>
+  <p class="field-hint">
+    El texto se añade en Hébergement et repas inclus, en los días marcados de este hotel.
+  </p>
+
+  <label for="lodging-note">Texto</label>
+  <textarea
+    id="lodging-note"
+    pInputTextarea
+    rows="3"
+    class="w-full"
+    [ngModel]="draft()"
+    (ngModelChange)="draft.set($event)"
+    [disabled]="saving()"
+  ></textarea>
+
+  <div class="note-days">
+    <div class="note-day">
+      <p-checkbox
+        inputId="note-arrival"
+        [binary]="true"
+        [ngModel]="has('arrival')"
+        (ngModelChange)="toggle('arrival', $event)"
+        [disabled]="saving()"
+      />
+      <label for="note-arrival">Día de llegada</label>
+    </div>
+    <div class="note-day">
+      <p-checkbox
+        inputId="note-middle"
+        [binary]="true"
+        [ngModel]="has('intermediate')"
+        (ngModelChange)="toggle('intermediate', $event)"
+        [disabled]="saving()"
+      />
+      <label for="note-middle">Días intermedios</label>
+    </div>
+    <div class="note-day">
+      <p-checkbox
+        inputId="note-departure"
+        [binary]="true"
+        [ngModel]="has('departure')"
+        (ngModelChange)="toggle('departure', $event)"
+        [disabled]="saving()"
+      />
+      <label for="note-departure">Día de salida</label>
+    </div>
+    <div class="note-day">
+      <p-checkbox
+        inputId="note-all"
+        [binary]="true"
+        [ngModel]="all()"
+        (ngModelChange)="setAll($event)"
+        [disabled]="saving()"
+      />
+      <label for="note-all">Todos</label>
+    </div>
+  </div>
+
+  <div class="actions">
+    <p-button
+      type="button"
+      label="Guardar instrucciones"
+      icon="pi pi-check"
+      [loading]="saving()"
+      [disabled]="saving() || !changed()"
+      (onClick)="save()"
+    />
+  </div>
+</section>

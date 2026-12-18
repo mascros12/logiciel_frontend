@@ -1,0 +1,18 @@
+.note-days {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin: 0.9rem 0 0.4rem;
+}
+
+.note-day {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+
+  label {
+    margin: 0;
+    font-weight: 500;
+    cursor: pointer;
+  }
+}

@@ -66,6 +66,12 @@
       [departure]="item.departure_info"
       (saved)="onStayInfoSaved($event)"
     />
+    <app-hotel-lodging-note-form
+      [entityId]="item.id"
+      [note]="item.lodging_note"
+      [days]="item.lodging_note_days"
+      (saved)="onLodgingNoteSaved($event)"
+    />
     <app-content-editor
       entityType="hotels"
       [entityId]="item.id"

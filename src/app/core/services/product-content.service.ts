@@ -91,6 +91,16 @@ export class ProductContentService {
     );
   }
 
+  saveHotelLodgingNote(
+    id: string,
+    body: { lodging_note: string | null; lodging_note_days: string[] },
+  ) {
+    return this.http.put<HotelContentDetail>(
+      `${this.url}/hotels/${id}/lodging-note`,
+      body,
+    );
+  }
+
   saveHotelStayInfo(
     id: string,
     body: { arrival_info: string | null; departure_info: string | null },
