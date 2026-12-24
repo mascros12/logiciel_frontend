@@ -4,7 +4,11 @@ import { ActivatedRoute } from '@angular/router';
 import { apiUrl } from '../../../core/config/api.config';
 import { CarnetDocument } from '../../../core/models/carnet.model';
 import { CarnetPdfStyle, CarnetService } from '../../../core/services/carnet.service';
-import { documentFromPublic } from '../../../core/utils/carnet-document';
+import {
+  carnetPdfFilename,
+  documentFromPublic,
+  tripTitleOf,
+} from '../../../core/utils/carnet-document';
 import { CarnetPreview } from '../carnet-preview/carnet-preview';
 
 @Component({
@@ -57,8 +61,7 @@ export class CarnetPublic implements OnInit, OnDestroy {
     if (this.downloading()) return;
     this.downloading.set(style);
     this.pdfError.set(false);
-    const filename =
-      style === 'simple' ? 'carnet-de-route-simple.pdf' : 'carnet-de-route.pdf';
+    const filename = carnetPdfFilename(tripTitleOf(this.document()), style);
     this.carnets.publishedPdf(token, style).subscribe({
       next: (blob) => {
         this.downloading.set(null);

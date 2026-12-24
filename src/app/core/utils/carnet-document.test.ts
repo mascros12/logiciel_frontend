@@ -4,6 +4,7 @@ import {
   addBlock,
   attachBlockToDay,
   blockTitle,
+  carnetPdfFilename,
   canEditCarnet,
   keepLocalAfterConflict,
   keepLocalAfterNetworkError,
@@ -1325,5 +1326,16 @@ describe('aviso de alquiler', () => {
     };
     const saved = setRentalNotice(document, 'car-1', 'Texte revu');
     assert.equal(rentalNoticeText(saved.blocks[0]), 'Texte revu');
+  });
+
+  it('nombra el PDF con la ficha AA hasta la primera barra', () => {
+    assert.equal(
+      carnetPdfFilename('GRISVAL Aurélien / famille', 'illustrated'),
+      'GRISVAL Aurélien - Carnet de Route Virtuel.pdf',
+    );
+    assert.equal(
+      carnetPdfFilename('GRISVAL Aurélien / famille', 'simple'),
+      'GRISVAL Aurélien - Carnet de Route à imprimer.pdf',
+    );
   });
 });

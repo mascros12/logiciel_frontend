@@ -164,6 +164,27 @@ export function textOf(content: Record<string, unknown>, field: string): string 
   return tracked?.value ?? '';
 }
 
+export function carnetPdfFilename(
+  tripTitle: string | null | undefined,
+  style: 'illustrated' | 'simple',
+): string {
+  const name = (tripTitle ?? '')
+    .split('/', 1)[0]
+    .replace(/[\u0000-\u001f\\/:*?"<>|]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const kind =
+    style === 'simple' ? 'Carnet de Route à imprimer' : 'Carnet de Route Virtuel';
+  return name ? `${name} - ${kind}.pdf` : `${kind}.pdf`;
+}
+
+export function tripTitleOf(document: CarnetDocument | null): string {
+  const general = document?.blocks.find(
+    (block) => block.type === 'general' && !block.removed,
+  );
+  return general ? textOf(general.content, 'trip_title') : '';
+}
+
 const RENTAL_KIND = 'vehiculo de alquiler';
 const RENTAL_INSURANCE =
   "L'assurance PLI + LDW est à régler lors de la prise du véhicule et le SPP est facultatif.";

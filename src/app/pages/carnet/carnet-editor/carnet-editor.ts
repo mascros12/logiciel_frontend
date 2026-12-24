@@ -38,6 +38,8 @@ import { applyRichMark } from '../../../core/utils/rich-text';
 import {
   ADDABLE_TYPES,
   BLOCK_LABELS,
+  carnetPdfFilename,
+  tripTitleOf,
   rentalNoticeText,
   setRentalNotice,
   EditorState,
@@ -1885,8 +1887,7 @@ export class CarnetEditor implements OnInit {
   downloadDraft(style: CarnetPdfStyle): void {
     if (!this.carnetId || this.downloading()) return;
     this.downloading.set(this.pdfWaitMessage(style));
-    const filename =
-      style === 'simple' ? 'carnet-brouillon-simple.pdf' : 'carnet-brouillon.pdf';
+    const filename = carnetPdfFilename(tripTitleOf(this.document()), style);
     this.carnets.draftPdf(this.carnetId, style).subscribe({
       next: (blob) => {
         this.downloading.set(null);
@@ -1902,10 +1903,7 @@ export class CarnetEditor implements OnInit {
   downloadRevision(revisionNumber: number, style: CarnetPdfStyle): void {
     if (!this.carnetId || this.downloading()) return;
     this.downloading.set(this.pdfWaitMessage(style));
-    const filename =
-      style === 'simple'
-        ? `carnet-revision-${revisionNumber}-simple.pdf`
-        : `carnet-revision-${revisionNumber}.pdf`;
+    const filename = carnetPdfFilename(tripTitleOf(this.document()), style);
     this.carnets.revisionPdf(this.carnetId, revisionNumber, style).subscribe({
       next: (blob) => {
         this.downloading.set(null);
