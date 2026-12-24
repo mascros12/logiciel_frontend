@@ -220,7 +220,7 @@ function composeRentalNotice(block: CarnetBlock): string {
   if (meeting.length) lines.push(meeting.join(', '));
   if (provider || phone) lines.push(phone ? `${provider} **${phone}**`.trim() : provider);
   lines.push(`**${RENTAL_INSURANCE}**`);
-  return lines.join('\n');
+  return lines.join('\n\n');
 }
 
 const PENDING_RESERVATION = '[numéro de réservation]';
@@ -1719,9 +1719,11 @@ export function organisationRows(document: CarnetDocument): OrganisationRow[] | 
       lodging,
       included,
     };
-  }).map((row, index, rows) =>
-    index === rows.length - 1 ? { ...row, region: 'Alajuela - Aeroport' } : row,
-  );
+  }).map((row, index, rows) => {
+    if (index === 0) return { ...row, region: 'Aéroport - San Jose' };
+    if (index === rows.length - 1) return { ...row, region: 'Alajuela - Aeroport' };
+    return row;
+  });
 }
 
 function includedLabel(block: CarnetBlock, name: string, dayCount: number): string {

@@ -556,7 +556,7 @@ describe('organisation du voyage', () => {
       '24 mars 2026',
     ]);
     assert.equal(formatDateFr('2026-03-20'), '20 mars 2026');
-    assert.equal(rows[0].region, 'Tortuguero');
+    assert.equal(rows[0].region, 'Aéroport - San Jose');
     assert.equal(rows[1].region, '');
     assert.equal(rows.at(-1)?.region, 'Alajuela - Aeroport');
     assert.deepEqual(rows[0].lodging, ['Hôtel Arco']);
@@ -598,7 +598,7 @@ describe('organisation du voyage', () => {
     assert.ok(day);
     day.content['title'] = text('Arenal');
     assert.equal(organisationRows(document)?.[0].lodging[0], 'Hôtel du lac');
-    assert.equal(organisationRows(document)?.[0].region, 'Arenal');
+    assert.equal(organisationRows(document)?.[0].region, 'Aéroport - San Jose');
     assert.equal(organisationRows(published)?.[0].lodging[0], 'Hôtel Arco');
     const hidden = structuredClone(published);
     const marker = hidden.blocks.find((block) => block.id === 'marker');
@@ -1306,6 +1306,18 @@ describe('aviso de alquiler', () => {
     assert.equal(notice.includes('nombre de ficha AA'), false);
     assert.equal(notice.includes('4x4'), false);
     assert.match(notice, /Adobe rent a car \*\*2542-4848\*\*/);
+    assert.equal(
+      notice,
+      [
+        'La voiture de location **Hyundai Kona 2WD ou similaire (1304120)**',
+        '',
+        "Rendez vous le **30/06/2025 à l'hôtel Aranjuez à 8H30**, retour le **16/07/2026 à l'hôtel Aranjuez à 16H00**",
+        '',
+        'Adobe rent a car **2542-4848**',
+        '',
+        "**L'assurance PLI + LDW est à régler lors de la prise du véhicule et le SPP est facultatif.**",
+      ].join('\n'),
+    );
     const document: CarnetDocument = {
       locale: 'fr',
       schema_version: 1,
