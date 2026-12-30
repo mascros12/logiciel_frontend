@@ -210,7 +210,8 @@ export class VehicleList implements OnInit {
     kind: 'daily' | 'weekly',
   ): number | null {
     const seasonsForYearGrade: VehicleSeason[] = (v.seasons || []).filter((s) => {
-      const seasonYear = new Date(s.start_date).getFullYear();
+      // 'YYYY-MM-DD': leer el año del texto evita el desfase de zona horaria.
+      const seasonYear = Number(s.start_date.slice(0, 4));
       return seasonYear === year && s.grade === grade;
     });
 

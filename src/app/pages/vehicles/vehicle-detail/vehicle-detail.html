@@ -30,6 +30,13 @@
     <div class="header-actions">
       @if (canManageVehicles()) {
         <p-button label="Editar vehículo" icon="pi pi-pencil" [outlined]="true" severity="secondary" (onClick)="openVehicleEditDialog()" />
+        <app-extend-seasons
+          target="vehicles"
+          [entityId]="v.id"
+          [gradeLabels]="gradeLabels"
+          [disabled]="v.seasons.length === 0"
+          (extended)="onSeasonsExtended()"
+        />
         <p-button label="Nueva temporada" icon="pi pi-calendar-plus" (onClick)="openSeasonDialog()" />
       }
       @if (showEmailActions()) {
@@ -39,7 +46,7 @@
   </div>
 
   <div class="detail-body">
-    <p-tabs value="info">
+    <p-tabs [value]="activeTab()" (valueChange)="activeTab.set($event === 'seasons' ? 'seasons' : 'info')">
       <p-tablist>
         <p-tab value="info">Información</p-tab>
         <p-tab value="seasons">Temporadas</p-tab>

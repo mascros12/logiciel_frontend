@@ -52,6 +52,13 @@
       <div class="header-actions">
         <p-button label="Editar hotel" icon="pi pi-pencil" [outlined]="true" severity="secondary" (onClick)="openHotelMetaDialog()" />
         @if (activeTab() === 'seasons') {
+          <app-extend-seasons
+            target="hotels"
+            [entityId]="h.id"
+            [gradeLabels]="gradeLabels"
+            [disabled]="hotelSeasons().length === 0"
+            (extended)="onSeasonsExtended($event.room_rates_created > 0)"
+          />
           <p-button label="Nueva temporada" icon="pi pi-plus" (onClick)="openAddHotelSeason()" />
         } @else {
           <p-button label="Nueva habitación" icon="pi pi-plus" (onClick)="openAddRoom()" />

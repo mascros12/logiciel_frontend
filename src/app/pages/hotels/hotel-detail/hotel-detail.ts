@@ -32,6 +32,7 @@ import {
 } from '../../../core/models/hotel.model';
 import { DatePipe, DecimalPipe, Location } from '@angular/common';
 import { FieldErrorComponent } from '../../../shared/components/field-error/field-error.component';
+import { ExtendSeasonsComponent } from '../../../shared/components/extend-seasons/extend-seasons.component';
 import {
   coordinatePairValidator,
   formatCoordinate,
@@ -47,6 +48,7 @@ import {
     ConfirmDialogModule, TabsModule, SelectModule,
     DatePickerModule, TagModule, SkeletonModule, TooltipModule,
     DatePipe, DecimalPipe, RichTextPipe, FieldErrorComponent,
+    ExtendSeasonsComponent,
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './hotel-detail.html',
@@ -449,7 +451,18 @@ export class HotelDetail implements OnInit {
   }
 
   hotelSeasonsByGrade(grade: string): HotelSeason[] {
-    return this.hotelSeasons().filter(s => s.grade === grade);
+    return this.hotelSeasons()
+      .filter(s => s.grade === grade)
+      .sort((a, b) => a.start_date.localeCompare(b.start_date));
+  }
+
+  onSeasonsExtended(ratesCopied: boolean) {
+    const h = this.hotel();
+    if (!h) return;
+    this.loadHotelSeasons(h.id);
+    if (ratesCopied) {
+      this.hotelService.getById(h.id).subscribe(updated => this.hotel.set(updated));
+    }
   }
 
   openAddHotelSeason() {

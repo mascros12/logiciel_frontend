@@ -28,6 +28,7 @@ import {
 } from '../../../core/models/vehicle.model';
 import { AuthService } from '../../../core/auth/auth.service';
 import { canEditProviderReservationEmail } from '../../../core/utils/catalog-provider-email';
+import { ExtendSeasonsComponent } from '../../../shared/components/extend-seasons/extend-seasons.component';
 
 @Component({
   selector: 'app-vehicle-detail',
@@ -40,12 +41,14 @@ import { canEditProviderReservationEmail } from '../../../core/utils/catalog-pro
     ButtonModule, TabsModule, TagModule, TableModule,
     DialogModule, ToastModule, InputTextModule, InputNumberModule,
     SelectModule, DatePickerModule, SkeletonModule,
+    ExtendSeasonsComponent,
   ],
   providers: [MessageService],
 })
 export class VehicleDetail implements OnInit {
   vehicle = signal<Vehicle | null>(null);
   loading = signal(true);
+  activeTab = signal<'info' | 'seasons'>('info');
 
   showSeasonDialog = signal(false);
   savingSeason = signal(false);
@@ -170,7 +173,16 @@ export class VehicleDetail implements OnInit {
   seasonsByGrade(grade: string): VehicleSeason[] {
     const v = this.vehicle();
     if (!v) return [];
-    return v.seasons.filter(s => s.grade === grade);
+    return v.seasons
+      .filter(s => s.grade === grade)
+      .sort((a, b) => a.start_date.localeCompare(b.start_date));
+  }
+
+  onSeasonsExtended() {
+    const v = this.vehicle();
+    if (!v) return;
+    this.activeTab.set('seasons');
+    this.vehicleService.getById(v.id).subscribe(updated => this.vehicle.set(updated));
   }
 
   openSeasonDialog() {
