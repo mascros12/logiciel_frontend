@@ -1301,13 +1301,26 @@ export class CarnetEditor implements OnInit {
     });
   }
 
-  formatBody(area: HTMLTextAreaElement, blockId: string, kind: 'bold' | 'bullet' | 'title'): void {
+  formatBody(
+    area: HTMLTextAreaElement,
+    blockId: string,
+    kind: 'bold' | 'red' | 'bullet' | 'title',
+  ): void {
     this.applyFormat(area, kind, (value) => this.onText(blockId, 'body', value));
   }
 
+  formatRecommendation(
+    area: HTMLInputElement | HTMLTextAreaElement,
+    blockId: string,
+    field: 'name' | 'description',
+    kind: 'bold' | 'red' | 'purple',
+  ): void {
+    this.applyFormat(area, kind, (value) => this.onText(blockId, field, value));
+  }
+
   private applyFormat(
-    area: HTMLTextAreaElement,
-    kind: 'bold' | 'bullet' | 'title',
+    area: HTMLInputElement | HTMLTextAreaElement,
+    kind: 'bold' | 'red' | 'purple' | 'bullet' | 'title',
     write: (value: string) => void,
   ): void {
     if (!area) return;

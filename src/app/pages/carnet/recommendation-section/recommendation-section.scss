@@ -105,6 +105,15 @@
   margin: 0 0 0.35rem;
 }
 
+.recommendation-section__item h4 .is-bold { font-weight: 700; }
+.recommendation-section__item h4 .is-underline { text-decoration: underline; }
+.recommendation-section__item h4 .is-red { color: #9b1b1b; }
+.recommendation-section__item h4 .is-purple { color: #5c2d91; }
+.recommendation-section__item h4 a {
+  color: #1a4f8b;
+  text-decoration: underline;
+}
+
 .recommendation-section__item p {
   margin: 0.2rem 0;
 }

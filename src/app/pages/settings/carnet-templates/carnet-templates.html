@@ -132,10 +132,11 @@
             </label>
             <div class="format-bar">
               <button type="button" (click)="formatTemplate(templateBody, node, 'bold')">Negrita</button>
+              <button type="button" (click)="formatTemplate(templateBody, node, 'red')">Rojo</button>
               <button type="button" (click)="formatTemplate(templateBody, node, 'bullet')">Viñeta</button>
               <button type="button" (click)="formatTemplate(templateBody, node, 'title')">Título</button>
             </div>
-            <p class="source-note">**texto** es negrita, una línea «- » es viñeta y una línea «# » es título.</p>
+            <p class="source-note">**texto** es negrita, [rojo]texto[/rojo] es rojo, y se pueden combinar. Una línea «- » es viñeta y una línea «# » es título.</p>
             @if (node.kind === 'questionnaire') {
               <div class="questions">
                 @for (question of questionsOf(node); track question.key; let index = $index) {

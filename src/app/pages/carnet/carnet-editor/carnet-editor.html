@@ -473,8 +473,19 @@
                   <p class="carnet-editor__hint">Pendiente: falta la imagen de esta recomendación. No se puede publicar hasta cargarla en el catálogo.</p>
                 }
                 <label>Zona <input pInputText [value]="text(block, 'zone_name')" (input)="onText(block.id, 'zone_name', inputValue($event))" /></label>
-                <label>Nombre <input pInputText [value]="text(block, 'name')" (input)="onText(block.id, 'name', inputValue($event))" /></label>
-                <label>Descripción <textarea pInputTextarea rows="4" [value]="text(block, 'description')" (input)="onText(block.id, 'description', inputValue($event))"></textarea></label>
+                <label>Nombre <input #recommendationName pInputText [value]="text(block, 'name')" (input)="onText(block.id, 'name', inputValue($event))" /></label>
+                <div class="format-bar">
+                  <button type="button" (click)="formatRecommendation(recommendationName, block.id, 'name', 'bold')">Negrita</button>
+                  <button type="button" (click)="formatRecommendation(recommendationName, block.id, 'name', 'red')">Rojo</button>
+                  <button type="button" (click)="formatRecommendation(recommendationName, block.id, 'name', 'purple')">Morado</button>
+                </div>
+                <label>Descripción <textarea #recommendationDescription pInputTextarea rows="4" [value]="text(block, 'description')" (input)="onText(block.id, 'description', inputValue($event))"></textarea></label>
+                <div class="format-bar">
+                  <button type="button" (click)="formatRecommendation(recommendationDescription, block.id, 'description', 'bold')">Negrita</button>
+                  <button type="button" (click)="formatRecommendation(recommendationDescription, block.id, 'description', 'red')">Rojo</button>
+                  <button type="button" (click)="formatRecommendation(recommendationDescription, block.id, 'description', 'purple')">Morado</button>
+                </div>
+                <p class="carnet-editor__hint">Negrita, rojo y morado se pueden combinar. Un enlace https queda azul y subrayado en el PDF.</p>
                 <label>Horario <input pInputText [value]="text(block, 'opening_hours')" (input)="onText(block.id, 'opening_hours', inputValue($event))" /></label>
                 <label>Teléfono <input pInputText [value]="text(block, 'phone')" (input)="onText(block.id, 'phone', inputValue($event))" /></label>
                 <label>Latitud <input pInputText [value]="text(block, 'latitude')" (input)="onText(block.id, 'latitude', inputValue($event))" /></label>
@@ -622,11 +633,12 @@
                 <label>Título <input pInputText [value]="text(block, 'heading')" (input)="onText(block.id, 'heading', inputValue($event))" /></label>
                 <div class="format-bar">
                   <button type="button" (click)="formatBody(bodyField, block.id, 'bold')">Negrita</button>
+                  <button type="button" (click)="formatBody(bodyField, block.id, 'red')">Rojo</button>
                   <button type="button" (click)="formatBody(bodyField, block.id, 'bullet')">Viñeta</button>
                   <button type="button" (click)="formatBody(bodyField, block.id, 'title')">Título</button>
                 </div>
                 <label>Texto <textarea #bodyField pInputTextarea rows="6" [value]="text(block, 'body')" (input)="onText(block.id, 'body', inputValue($event))"></textarea></label>
-                <p class="carnet-editor__hint">La negrita envuelve la selección con **. Una viñeta es una línea que empieza por «-». Un título es una línea que empieza por «#».</p>
+                <p class="carnet-editor__hint">La negrita envuelve la selección con **. El rojo usa [rojo] y [/rojo], y se puede combinar con la negrita. Una viñeta es una línea que empieza por «-». Un título es una línea que empieza por «#».</p>
                 @if (block.section_kind === 'regional_recommendations' || block.template_section_id === restaurantsSectionId) {
                   <label>Añadir desde el catálogo
                     <p-select

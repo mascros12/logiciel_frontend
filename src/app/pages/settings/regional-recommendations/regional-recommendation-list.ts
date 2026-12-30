@@ -29,6 +29,7 @@ import { RegionalRecommendationService } from '../../../core/services/regional-r
 import { FieldErrorComponent } from '../../../shared/components/field-error/field-error.component';
 import { ImageFocus } from '../../../shared/components/image-focus/image-focus';
 import { coordinatePairValidator } from '../../../core/utils/coordinate.util';
+import { applyRichMark, plainRichText } from '../../../core/utils/rich-text';
 import {
   apiErrorSummary,
   validateForm,
@@ -417,6 +418,27 @@ export class RegionalRecommendationListPage implements OnInit, OnDestroy {
         this.imageObjectUrl = URL.createObjectURL(blob);
         this.imagePreview.set(this.imageObjectUrl);
       },
+    });
+  }
+
+  plainName(name: string): string {
+    return plainRichText(name);
+  }
+
+  format(
+    field: HTMLInputElement | HTMLTextAreaElement,
+    control: 'name' | 'description',
+    kind: 'bold' | 'red' | 'purple',
+  ): void {
+    const current = String(this.form.get(control)?.value ?? '');
+    const start = field.selectionStart ?? current.length;
+    const end = field.selectionEnd ?? start;
+    const next = applyRichMark(current, start, end, kind);
+    this.form.get(control)?.setValue(next.value);
+    this.form.get(control)?.markAsDirty();
+    queueMicrotask(() => {
+      field.focus();
+      field.setSelectionRange(next.caret, next.caret);
     });
   }
 

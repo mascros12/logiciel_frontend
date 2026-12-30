@@ -21,7 +21,22 @@
             />
           }
           <h4>
-            {{ row.name }}
+            @for (span of nameSpans(row.name); track $index) {
+              <span
+                [class.is-bold]="span.bold"
+                [class.is-underline]="span.underline"
+                [class.is-red]="span.color === 'red'"
+                [class.is-purple]="span.color === 'purple'"
+              >
+                @for (piece of span.parts; track $index) {
+                  @if (piece.href) {
+                    <a [href]="piece.href" target="_blank" rel="noopener noreferrer">{{ piece.text }}</a>
+                  } @else {
+                    {{ piece.text }}
+                  }
+                }
+              </span>
+            }
             @if (kind() === 'activities' && row.activityType) {
               <span>· {{ row.activityType }}</span>
             }
@@ -33,7 +48,9 @@
             <p>Tél. : {{ row.phone }}</p>
           }
           @if (row.description) {
-            <p class="recommendation-section__description">{{ row.description }}</p>
+            <div class="recommendation-section__description">
+              <app-rich-text [value]="row.description" />
+            </div>
           }
           @if (row.latitude && row.longitude) {
             <div class="recommendation-section__nav">

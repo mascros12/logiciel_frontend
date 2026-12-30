@@ -29,6 +29,33 @@ export type RichBlock = RichParagraph | RichTitle | RichList | RichGap;
 
 const BULLET = /^[-*•]\s+(.+)$/;
 
+const URL_IN_TEXT = /https?:\/\/[^\s<>"']+/g;
+const URL_TAIL = /[.,;:!?)]+$/;
+
+export function linkParts(value: string): { text: string; href: string | null }[] {
+  const parts: { text: string; href: string | null }[] = [];
+  let cursor = 0;
+  for (const match of value.matchAll(URL_IN_TEXT)) {
+    const start = match.index ?? 0;
+    const raw = match[0];
+    const href = raw.replace(URL_TAIL, '');
+    if (!href) continue;
+    if (start > cursor) parts.push({ text: value.slice(cursor, start), href: null });
+    parts.push({ text: href, href });
+    cursor = start + href.length;
+  }
+  if (cursor < value.length) parts.push({ text: value.slice(cursor), href: null });
+  return parts.length ? parts : [{ text: value, href: null }];
+}
+
+export function plainRichText(value: string): string {
+  return value.replace(/\*\*|\[\/?(?:u|rojo|morado)\]/gi, '');
+}
+
+export function richSpans(value: string): RichSpan[] {
+  return spansOf(value);
+}
+
 export function parseRichText(value: string): RichBlock[] {
   const blocks: RichBlock[] = [];
   const paragraph: string[] = [];

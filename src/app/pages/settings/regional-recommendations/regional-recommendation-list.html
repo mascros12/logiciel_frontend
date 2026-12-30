@@ -55,7 +55,7 @@
     </ng-template>
     <ng-template #body let-row>
       <tr>
-        <td>{{ row.name }}</td>
+        <td>{{ plainName(row.name) }}</td>
         <td>{{ row.category === 'restaurant' ? 'Restaurante' : 'Actividad' }}</td>
         <td>{{ row.zone_name }}</td>
         <td>{{ row.phone }}</td>
@@ -137,13 +137,24 @@
       </label>
     }
     <label>Nombre
-      <input pInputText formControlName="name" />
+      <input #recommendationName pInputText formControlName="name" />
       <app-field-error [control]="form.get('name')" label="Nombre" />
     </label>
+    <div class="regional-recommendations__marks">
+      <button type="button" (click)="format(recommendationName, 'name', 'bold')">Negrita</button>
+      <button type="button" (click)="format(recommendationName, 'name', 'red')">Rojo</button>
+      <button type="button" (click)="format(recommendationName, 'name', 'purple')">Morado</button>
+    </div>
     <label>Descripción
-      <textarea pInputTextarea rows="4" formControlName="description"></textarea>
+      <textarea #recommendationDescription pInputTextarea rows="4" formControlName="description"></textarea>
       <app-field-error [control]="form.get('description')" label="Descripción" />
     </label>
+    <div class="regional-recommendations__marks">
+      <button type="button" (click)="format(recommendationDescription, 'description', 'bold')">Negrita</button>
+      <button type="button" (click)="format(recommendationDescription, 'description', 'red')">Rojo</button>
+      <button type="button" (click)="format(recommendationDescription, 'description', 'purple')">Morado</button>
+    </div>
+    <p>Negrita, rojo y morado se pueden combinar. Un enlace https queda azul y subrayado en el carnet.</p>
     <label>Imagen
       <input type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" (change)="onImage($event)" />
     </label>

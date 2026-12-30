@@ -206,7 +206,11 @@ export class CarnetTemplates implements OnInit {
     this.dirty.set(true);
   }
 
-  formatTemplate(area: HTMLTextAreaElement, node: LayoutNode, kind: 'bold' | 'bullet' | 'title'): void {
+  formatTemplate(
+    area: HTMLTextAreaElement,
+    node: LayoutNode,
+    kind: 'bold' | 'red' | 'bullet' | 'title',
+  ): void {
     if (!area) return;
     const start = area.selectionStart ?? area.value.length;
     const end = area.selectionEnd ?? start;

@@ -1,6 +1,7 @@
 import { Component, input } from '@angular/core';
 import { RecommendationLine } from '../../../core/utils/carnet-document';
 import { wazeUrl } from '../../../core/utils/carnet-navigation';
+import { linkParts, richSpans } from '../../../core/utils/rich-text';
 import { RichText } from '../rich-text/rich-text';
 import { FullPageImage } from '../full-page-image/full-page-image';
 import { WazeQr } from './waze-qr';
@@ -34,6 +35,13 @@ export class RecommendationSection {
       }
     }
     return order.map((zone) => ({ zone, rows: buckets.get(zone) ?? [] }));
+  }
+
+  nameSpans(name: string) {
+    return richSpans(name).map((span) => ({
+      ...span,
+      parts: linkParts(span.text),
+    }));
   }
 
   maps(row: RecommendationLine): string | null {

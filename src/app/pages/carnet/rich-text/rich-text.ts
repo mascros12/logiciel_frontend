@@ -1,6 +1,6 @@
 import { Component, input } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { parseRichText } from '../../../core/utils/rich-text';
+import { linkParts, parseRichText } from '../../../core/utils/rich-text';
 
 @Component({
   selector: 'app-rich-text',
@@ -14,5 +14,9 @@ export class RichText {
 
   blocks() {
     return parseRichText(this.value());
+  }
+
+  parts(text: string) {
+    return linkParts(text);
   }
 }

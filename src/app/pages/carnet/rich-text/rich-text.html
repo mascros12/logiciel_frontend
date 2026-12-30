@@ -5,7 +5,15 @@
       [class.is-underline]="span.underline"
       [class.is-red]="span.color === 'red'"
       [class.is-purple]="span.color === 'purple'"
-    >{{ span.text }}</span>
+    >
+      @for (piece of parts(span.text); track $index) {
+        @if (piece.href) {
+          <a class="rich-text__link" [href]="piece.href" target="_blank" rel="noopener noreferrer">{{ piece.text }}</a>
+        } @else {
+          {{ piece.text }}
+        }
+      }
+    </span>
   }
 </ng-template>
 
