@@ -5,6 +5,7 @@ import {
   QuotationCreate, QuotationUpdate, QuotationCloneRequest, QuotationVersion,
   AddVehicleRequest, AddRoomRequest, AddActivityRequest,
   QuotationSummary,
+  QuotationAuditLog,
   FileAAGenerateRequest,
   FileAAWithDetails,
   FileAADetailRow,
@@ -367,6 +368,18 @@ export class QuotationService {
     return this.http.get<QuotationSummary>(
       `${this.url}/${quotationId}/versions/${versionId}/summary`
     );
+  }
+
+  getAuditLogs(quotationId: string, versionId: string) {
+    return this.http.get<QuotationAuditLog[]>(
+      `${this.url}/${quotationId}/versions/${versionId}/audit-logs`
+    );
+  }
+
+  getAllAuditLogs(quotationId?: string) {
+    let params = new HttpParams();
+    if (quotationId) params = params.set('quotation_id', quotationId);
+    return this.http.get<QuotationAuditLog[]>(`${this.url}/audit-logs`, { params });
   }
 
   deleteVehicle(id: string) {

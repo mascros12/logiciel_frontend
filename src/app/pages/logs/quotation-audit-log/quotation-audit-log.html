@@ -1,0 +1,66 @@
+<div class="page-container">
+  <div class="flex justify-between items-center mb-4">
+    <h2 class="page-title">Logs de cotización</h2>
+    <span class="p-input-icon-left quotation-search">
+      <i class="pi pi-search"></i>
+      <input
+        pInputText
+        type="text"
+        placeholder="Buscar cotización, servicio o usuario..."
+        [(ngModel)]="searchTerm"
+      />
+    </span>
+  </div>
+
+  <p-table
+    [value]="filteredLogs()"
+    [loading]="loading()"
+    styleClass="p-datatable-gridlines"
+    [paginator]="true"
+    [rows]="25"
+    [rowsPerPageOptions]="[25, 50, 100]"
+    dataKey="id"
+  >
+    <ng-template pTemplate="header">
+      <tr>
+        <th>Cotización</th>
+        <th>Servicio</th>
+        <th>Fecha</th>
+        <th>Cambio</th>
+        <th>Monto</th>
+        <th>Precio nuevo</th>
+        <th>Usuario</th>
+        <th>Total</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-row>
+      <tr>
+        <td>
+          <a [routerLink]="['/cotizaciones', row.quotation_id]" [queryParams]="{ tab: 'cotizacion' }">
+            {{ row.quotation_name }}
+          </a>
+        </td>
+        <td>{{ row.item_name }}</td>
+        <td>{{ row.created_at | date:'dd/MM/yyyy HH:mm' }}</td>
+        <td>{{ actionLabel(row.action) }}</td>
+        <td [class.delta-plus]="row.amount_delta > 0" [class.delta-minus]="row.amount_delta < 0">
+          {{ row.amount_delta > 0 ? '+' : '' }}{{ row.amount_delta | currency:'EUR' }}
+        </td>
+        <td>
+          @if (row.price_after != null) {
+            {{ row.price_before | currency:'EUR' }} → {{ row.price_after | currency:'EUR' }}
+          } @else {
+            —
+          }
+        </td>
+        <td>{{ row.user_name || '—' }}</td>
+        <td>{{ row.total_after | currency:'EUR' }}</td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="8">No hay movimientos registrados.</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>

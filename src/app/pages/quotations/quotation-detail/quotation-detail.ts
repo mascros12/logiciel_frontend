@@ -38,10 +38,11 @@ import { AppSettingsService } from '../../../core/services/app-settings.service'
 import { CarnetService } from '../../../core/services/carnet.service';
 import { UserService } from '../../../core/services/user.service';
 import { canEditCarnet } from '../../../core/utils/carnet-document';
+import { isDevUser } from '../../../core/utils/is-dev-user';
 import { CarnetEditor } from '../../carnet/carnet-editor/carnet-editor';
 import { ContactSource, ContactBudget, TravellerType, Ritm } from '../../../core/models/contact.model';
 import {
-  QuotationFull, QuotationVersion, QuotationLine,
+  QuotationFull, QuotationVersion, QuotationLine, QuotationAuditLog,
   AddVehicleRequest, AddRoomRequest, AddActivityRequest,
   FichaFamilyMemberRow, FichaRoomRequirementRow, FileAAGenerateRequest,
   FichaMemberRole, FichaRoomType,
@@ -98,6 +99,7 @@ const VEHICLE_FORM_LABELS: Record<string, string> = {
 const ROOM_FORM_LABELS: Record<string, string> = {
   hotel: 'Hotel',
   room: 'Habitación',
+  quantity: 'Cantidad',
   start_date: 'Fecha inicio',
   end_date: 'Fecha fin',
 };
@@ -249,6 +251,8 @@ export class QuotationDetail implements OnInit {
   loading = signal(true);
   summary = signal<QuotationSummary | null>(null);
   loadingSummary = signal(false);
+  auditLogs = signal<QuotationAuditLog[]>([]);
+  loadingAuditLogs = signal(false);
   isAdmin = computed(() => this.auth.currentUser()?.role === 'admin');
   isOperaciones = computed(() => this.auth.currentUser()?.role === 'operaciones');
   canDeleteFileAA = computed(() => this.isAdmin() || this.isOperaciones());
@@ -259,8 +263,9 @@ export class QuotationDetail implements OnInit {
   canEditFichaCatalogueName = computed(() => this.roleCanEditFichaCatalogueName());
   canViewQuotationBreakdown = computed(() => {
     const role = this.auth.currentUser()?.role;
-    return role === 'admin' || role === 'admin_proveedores';
+    return role === 'admin' || role === 'admin_proveedores' || this.canViewAuditLogs();
   });
+  canViewAuditLogs = computed(() => isDevUser(this.auth.currentUser()));
   isComercial = computed(() => this.auth.currentUser()?.role === 'comercial');
   /**
    * Comercial en cotización ajena (p. ej. compartida): solo lectura de agenda/metadatos.
@@ -628,6 +633,7 @@ export class QuotationDetail implements OnInit {
     this.roomForm = this.fb.group({
       hotel: [null, Validators.required],
       room: [null, Validators.required],
+      quantity: [1, [Validators.required, Validators.min(1), Validators.max(20)]],
       additional_adults: [0],
       additional_children: [0],
       start_date: [null, Validators.required],
@@ -1073,6 +1079,37 @@ export class QuotationDetail implements OnInit {
         this.loadingSummary.set(false);
       },
     });
+    this.loadAuditLogs();
+  }
+
+  loadAuditLogs() {
+    if (!this.canViewAuditLogs()) {
+      this.auditLogs.set([]);
+      return;
+    }
+    const q = this.quotation();
+    const version = this.selectedVersion();
+    if (!q || !version) return;
+    this.loadingAuditLogs.set(true);
+    this.quotationService.getAuditLogs(q.id, version.id).subscribe({
+      next: (rows) => {
+        this.auditLogs.set(rows ?? []);
+        this.loadingAuditLogs.set(false);
+      },
+      error: () => {
+        this.auditLogs.set([]);
+        this.loadingAuditLogs.set(false);
+      },
+    });
+  }
+
+  auditActionLabel(action: string): string {
+    if (action === 'created') return 'Creado';
+    if (action === 'deleted') return 'Eliminado';
+    if (action === 'recalculated') return 'Precios actualizados';
+    if (action === 'price_changed') return 'Precio de línea actualizado';
+    if (action === 'updated') return 'Actualizado';
+    return action;
   }
 
   /** Grupo del tab Cotización al que pertenece cada ítem de línea (v1 = all). */
@@ -1269,6 +1306,7 @@ export class QuotationDetail implements OnInit {
     const endDate = new Date(lineDate);
     endDate.setDate(endDate.getDate() + 1); // checkout -> una sola noche por defecto
     this.roomForm.reset({
+      quantity: 1,
       additional_adults: 0,
       additional_children: 0,
       start_date: lineDate,
@@ -1379,6 +1417,7 @@ export class QuotationDetail implements OnInit {
       current.setDate(current.getDate() + 1);
     }
 
+    const quantity = Math.min(20, Math.max(1, Math.floor(Number(val.quantity) || 1)));
     const requests = dates.map((date) =>
       this.quotationService.addRoom(q.id, version.id, {
         room_id: val.room.id,
@@ -1386,6 +1425,7 @@ export class QuotationDetail implements OnInit {
         additional_adults: val.additional_adults,
         additional_children: val.additional_children,
         recommendation: val.recommendation || undefined,
+        quantity,
       })
     );
 
@@ -1394,9 +1434,11 @@ export class QuotationDetail implements OnInit {
         next: () => {
           this.showAddRoom.set(false);
           this.saving.set(false);
+          const roomsLabel =
+            quantity === 1 ? 'Habitación agregada' : `${quantity} habitaciones agregadas`;
           this.messageService.add({
             severity: 'success',
-            summary: `Habitación agregada (${dates.length} noches)`,
+            summary: `${roomsLabel} (${dates.length} noches)`,
           });
           this.refreshLines();
         },

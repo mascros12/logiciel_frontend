@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
+import { devUserGuard } from './core/auth/dev-user.guard';
 import { carnetUnsavedGuard } from './pages/carnet/carnet-editor/carnet-unsaved.guard';
 
 export const routes: Routes = [
@@ -108,6 +109,14 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/users/user-list/user-list')
             .then(m => m.UserList)
+      },
+      {
+        path: 'logs',
+        title: 'Logiciel - Logs de cotización',
+        canActivate: [devUserGuard],
+        loadComponent: () =>
+          import('./pages/logs/quotation-audit-log/quotation-audit-log')
+            .then(m => m.QuotationAuditLogPage)
       },
       {
         path: 'configuraciones/generales',

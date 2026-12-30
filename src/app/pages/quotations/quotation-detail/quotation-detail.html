@@ -793,6 +793,54 @@
             </div>
             }
 
+            @if (canViewAuditLogs()) {
+              <div class="audit-log-panel">
+                <h3>Historial de cambios del total</h3>
+                @if (loadingAuditLogs()) {
+                  <p-skeleton height="120px" />
+                } @else if (auditLogs().length === 0) {
+                  <p class="text-muted">Todavía no hay movimientos registrados en esta versión.</p>
+                } @else {
+                  <div class="audit-log-table-wrapper">
+                    <table class="audit-log-table">
+                      <thead>
+                        <tr>
+                          <th>Servicio</th>
+                          <th>Fecha</th>
+                          <th>Cambio</th>
+                          <th>Monto</th>
+                          <th>Precio nuevo</th>
+                          <th>Usuario</th>
+                          <th>Total</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (row of auditLogs(); track row.id) {
+                          <tr>
+                            <td>{{ row.item_name }}</td>
+                            <td>{{ row.created_at | date:'dd/MM/yyyy HH:mm' }}</td>
+                            <td>{{ auditActionLabel(row.action) }}</td>
+                            <td [class.delta-plus]="row.amount_delta > 0" [class.delta-minus]="row.amount_delta < 0">
+                              {{ row.amount_delta > 0 ? '+' : '' }}{{ row.amount_delta | currency:'EUR' }}
+                            </td>
+                            <td>
+                              @if (row.price_after != null) {
+                                {{ row.price_before | currency:'EUR' }} → {{ row.price_after | currency:'EUR' }}
+                              } @else {
+                                —
+                              }
+                            </td>
+                            <td>{{ row.user_name || '—' }}</td>
+                            <td>{{ row.total_after | currency:'EUR' }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                }
+              </div>
+            }
+
         } @else {
             <div class="summary-empty">
             <p class="text-muted">Cargando resumen...</p>
@@ -3516,6 +3564,17 @@
       </p-select>
       <app-field-error [control]="roomForm.get('room')" label="Habitación" />
     </div>
+    <div class="field" [class.field-has-error]="roomForm.get('quantity')?.invalid && roomForm.get('quantity')?.touched">
+      <label>Cantidad *</label>
+      <p-inputNumber
+        formControlName="quantity"
+        [min]="1"
+        [max]="20"
+        [showButtons]="true"
+        styleClass="w-full"
+      />
+      <app-field-error [control]="roomForm.get('quantity')" label="Cantidad" />
+    </div>
     <div class="field-row">
       <div class="field" [class.field-has-error]="roomForm.get('start_date')?.invalid && roomForm.get('start_date')?.touched">
         <label>Fecha inicio *</label>
@@ -3558,6 +3617,7 @@
         <p>
           Se cotiza por noches: se crea para todas las fechas desde <strong>inicio</strong> hasta
           <strong>fin</strong> excluyendo la última (checkout).
+          La cantidad indica cuántas habitaciones de ese tipo se añaden cada noche.
         </p>
       </div>
     </div>

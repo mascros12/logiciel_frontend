@@ -412,6 +412,26 @@ export interface AddRoomRequest {
   additional_adults?: number;
   additional_children?: number;
   recommendation?: string;
+  quantity?: number;
+}
+
+export interface QuotationAuditLog {
+  id: string;
+  quotation_id: string;
+  quotation_name: string;
+  version_id?: string | null;
+  item_type: string;
+  item_id?: string | null;
+  item_name: string;
+  action: string;
+  amount_delta: number;
+  total_after: number;
+  price_before?: number | null;
+  price_after?: number | null;
+  user_id?: string | null;
+  user_name: string;
+  line_date?: string | null;
+  created_at: string;
 }
 
 export interface AddActivityRequest {

@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter, map, startWith } from 'rxjs/operators';
 import { AuthService } from '../../core/auth/auth.service';
+import { isDevUser } from '../../core/utils/is-dev-user';
 
 interface NavItem {
   label: string;
@@ -38,6 +39,7 @@ export class Sidebar {
     { label: 'Contenido', icon: 'pi pi-book', route: '/contenido', roles: ['admin', 'operaciones'] },
     { label: 'Cotizaciones', icon: 'pi pi-file', route: '/cotizaciones' },
     { label: 'Usuarios', icon: 'pi pi-users', route: '/usuarios', roles: ['admin'] },
+    { label: 'Logs', icon: 'pi pi-history', route: '/logs' },
   ];
 
   /** Ítems del menú Configuraciones — ampliar aquí al agregar más módulos. */
@@ -103,6 +105,7 @@ export class Sidebar {
   }
 
   canShowItem(item: NavItem): boolean {
+    if (item.route === '/logs') return isDevUser(this.auth.currentUser());
     if (!item.roles?.length) return true;
     const role = this.auth.currentUser()?.role;
     return !!role && item.roles.includes(role);
