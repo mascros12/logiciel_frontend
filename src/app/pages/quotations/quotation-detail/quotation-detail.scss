@@ -2060,41 +2060,24 @@
   
   .text-muted { color: var(--p-text-muted-color); font-size: 1.025rem; }
 
-  .audit-log-panel {
-    margin-top: 1.25rem;
-
-    h3 {
-      margin: 0 0 0.75rem;
-      font-size: 1.05rem;
-    }
-  }
-
+  .audit-log-panel { margin-top: 1.25rem; }
+  .audit-log-panel h3 { margin: 0 0 0.75rem; font-size: 1.05rem; }
   .audit-log-table-wrapper {
-    width: 100%;
     overflow-x: auto;
     border: 1px solid var(--p-surface-border);
     border-radius: 8px;
   }
-
-  .audit-log-table {
-    width: 100%;
-    border-collapse: collapse;
-
-    th, td {
-      padding: 0.5rem 0.75rem;
-      border-bottom: 1px solid var(--p-surface-border);
-      text-align: left;
-      font-size: 0.925rem;
-    }
-
-    th {
-      background: var(--p-surface-100);
-      font-weight: 700;
-    }
-
-    .delta-plus { color: #1b7a32; font-weight: 600; }
-    .delta-minus { color: #b42318; font-weight: 600; }
+  .audit-log-table { width: 100%; border-collapse: collapse; }
+  .audit-log-table th,
+  .audit-log-table td {
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--p-surface-border);
+    text-align: left;
+    font-size: 0.925rem;
   }
+  .audit-log-table th { background: var(--p-surface-100); font-weight: 700; }
+  .audit-log-table .delta-plus { color: #1b7a32; font-weight: 600; }
+  .audit-log-table .delta-minus { color: #b42318; font-weight: 600; }
 
   // Summary table (tab Cotización): ancho completo del panel
 .summary-table-wrapper {
